@@ -2,11 +2,11 @@ import { Request, Response } from "express";
 import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
 import CityList from "../models/city-list.model";
+import { getPagination } from "../helpers/pagination.helper";
 
 export const search = async (req: Request, res: Response) => {
   try {
     const dataFinal: any = [];
-    let pagination: any = {};
 
     const find: any = {};
 
@@ -46,25 +46,13 @@ export const search = async (req: Request, res: Response) => {
     }
 
     // Phân trang
-    const limitItems = 2;
-    let page = 1;
-    if (req.query.page && parseInt(`${req.query.page}`) > 0) {
-      page = parseInt(`${req.query.page}`);
-    }
-    const skip = (page - 1) * limitItems;
     const totalRecord = await Jobs.countDocuments(find);
-    const totalPage = Math.ceil(totalRecord / limitItems);
-    pagination = {
-      totalPage: totalPage,
-      totalRecord: totalRecord,
-      currentPage: page,
-      skip: skip,
-    };
+    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
     // Hết phân trang
 
     const jobs = await Jobs.find(find)
       .limit(limitItems)
-      .skip(skip)
+      .skip(pagination.skip)
       .sort({ createdAt: "desc" });
 
     for (const item of jobs) {
