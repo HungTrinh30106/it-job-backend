@@ -7,6 +7,7 @@ import Jobs from "../models/jobs.model";
 import CityList from "../models/city-list.model";
 import CV from "../models/cv.model";
 import moment from "moment";
+import { getPagination } from "../helpers/pagination.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -176,25 +177,13 @@ export const jobList = async (req: AccountRequest, res: Response) => {
     };
 
     // Phân trang
-    const limitItems = 2;
-    let page = 1;
-    if (req.query.page && parseInt(`${req.query.page}`) > 0) {
-      page = parseInt(`${req.query.page}`);
-    }
-    const skip = (page - 1) * limitItems;
     const totalRecord = await Jobs.countDocuments(find);
-    const totalPage = Math.ceil(totalRecord / limitItems);
-    const pagination = {
-      totalPage: totalPage,
-      totalRecord: totalRecord,
-      currentPage: page,
-      skip: skip,
-    };
+    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
     // Hết phân trang
 
     const jobs = await Jobs.find(find)
       .limit(limitItems)
-      .skip(skip)
+      .skip(pagination.skip)
       .sort({ createdAt: "desc" });
 
     const dataFinal = [];
@@ -372,28 +361,13 @@ export const list = async (req: Request, res: Response) => {
     const find = {};
 
     // Phân trang
-    let limitItems = 20;
-    if (req.query.limitItem && parseInt(`${req.query.limitItem}`) > 0) {
-      limitItems = parseInt(`${req.query.limitItem}`);
-    }
-    let page = 1;
-    if (req.query.page && parseInt(`${req.query.page}`) > 0) {
-      page = parseInt(`${req.query.page}`);
-    }
-    const skip = (page - 1) * limitItems;
     const totalRecord = await AccountCompany.countDocuments(find);
-    const totalPage = Math.ceil(totalRecord / limitItems);
-    const pagination = {
-      totalPage: totalPage,
-      totalRecord: totalRecord,
-      currentPage: page,
-      skip: skip,
-    };
+    const { limitItems, pagination } = getPagination(req.query, totalRecord, 20);
     // Hết phân trang
 
     const companyList = await AccountCompany.find(find)
       .limit(limitItems)
-      .skip(skip)
+      .skip(pagination.skip)
       .sort({ createdAt: "desc" });
 
     const dataFinal = [];
@@ -513,25 +487,13 @@ export const cvList = async (req: AccountRequest, res: Response) => {
     };
 
     // Phân trang
-    const limitItems = 6;
-    let page = 1;
-    if (req.query.page && parseInt(`${req.query.page}`) > 0) {
-      page = parseInt(`${req.query.page}`);
-    }
-    const skip = (page - 1) * limitItems;
     const totalRecord = await CV.countDocuments(find);
-    const totalPage = Math.ceil(totalRecord / limitItems);
-    const pagination = {
-      totalPage: totalPage,
-      totalRecord: totalRecord,
-      skip: skip,
-      currentPage: page,
-    };
+    const { limitItems, pagination } = getPagination(req.query, totalRecord, 6);
     // Hết Phân trang
 
     const cvList = await CV.find(find)
       .limit(limitItems)
-      .skip(skip)
+      .skip(pagination.skip)
       .sort({ createdAt: "desc" });
 
     const dataFinal = [];
