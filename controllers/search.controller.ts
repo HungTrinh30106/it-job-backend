@@ -13,22 +13,23 @@ export const search = async (req: Request, res: Response) => {
     if (req.query.language) {
       find.technologies = req.query.language;
     }
-    if (req.query.city) {
-      const city = await CityList.findOne({ name: `${req.query.city}` });
+    const city = req.query.city
+      ? await CityList.findOne({ name: `${req.query.city}` })
+      : null;
 
+    if (req.query.city && !city) {
+      find.companyId = { $in: [] };
+    } else if (req.query.city || req.query.company) {
+      const companyFilter: Record<string, unknown> = {};
       if (city) {
-        const companyList = await AccountCompany.find({ city: city.id });
-        const companyIds = companyList.map((item) => item._id);
-        find.companyId = { $in: companyIds };
+        companyFilter.city = city.id;
       }
-    }
+      if (req.query.company) {
+        companyFilter.companyName = `${req.query.company}`;
+      }
 
-    if (req.query.company) {
-      const existCompany = await AccountCompany.findOne({
-        companyName: `${req.query.company}`,
-      });
-
-      find.companyId = existCompany?._id;
+      const companies = await AccountCompany.find(companyFilter);
+      find.companyId = { $in: companies.map((company) => company.id) };
     }
 
     if (req.query.keyword) {
