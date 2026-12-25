@@ -263,18 +263,66 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
       return;
     }
 
-    req.body.salaryMin = req.body.salaryMin ? parseInt(req.body.salaryMin) : 0;
-    req.body.salaryMax = req.body.salaryMax ? parseInt(req.body.salaryMax) : 0;
-    req.body.technologies = req.body.technologies
-      ? req.body.technologies.split(", ")
-      : [];
-    req.body.images = [];
-
-    for (const file of req.files as Express.Multer.File[]) {
-      req.body.images.push(file.path);
+    const update: Record<string, unknown> = {};
+    for (const field of ["title", "description", "position", "workingForm"]) {
+      if (req.body[field] !== undefined) {
+        update[field] = req.body[field];
+      }
+    }
+    for (const field of ["salaryMin", "salaryMax"]) {
+      if (req.body[field] !== undefined) {
+        update[field] = Number(req.body[field] || 0);
+      }
+    }
+    if (req.body.technologies !== undefined) {
+      update.technologies = req.body.technologies
+        .split(",")
+        .map((item: string) => item.trim())
+        .filter(Boolean);
     }
 
-    await Jobs.updateOne({ _id: jobId }, req.body);
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const newImages = files.map((file) => file.path);
+    const oldImages = existJob.images ?? [];
+    let retainedImages = oldImages;
+
+    if (req.body.retainedImages !== undefined) {
+      try {
+        const requested: unknown = JSON.parse(req.body.retainedImages);
+        if (
+          !Array.isArray(requested) ||
+          !requested.every(
+            (image) => typeof image === "string" && oldImages.includes(image),
+          )
+        ) {
+          return res.status(400).json({
+            code: "error",
+            message: "Danh sách ảnh cũ không hợp lệ",
+          });
+        }
+        retainedImages = [...new Set(requested)];
+      } catch {
+        return res.status(400).json({
+          code: "error",
+          message: "Danh sách ảnh cũ không hợp lệ",
+        });
+      }
+    }
+
+    const finalImages = [...retainedImages, ...newImages];
+    if (finalImages.length > 3) {
+      return res.status(400).json({
+        code: "error",
+        message: "Chỉ được có tối đa 3 ảnh",
+      });
+    }
+    if (req.body.retainedImages !== undefined || newImages.length > 0) {
+      update.images = finalImages;
+    }
+
+    if (Object.keys(update).length > 0) {
+      await Jobs.updateOne({ _id: jobId, companyId }, { $set: update });
+    }
 
     res.json({
       code: "success",

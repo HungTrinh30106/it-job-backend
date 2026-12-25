@@ -152,16 +152,16 @@ export const editJobPatch = (
   next: NextFunction,
 ) => {
   const schema = Joi.object({
-    title: Joi.string().required().max(500).messages({
+    title: Joi.string().min(1).max(500).messages({
       "string.empty": "Vui lòng nhập tên công việc",
       "string.max": "Tên công việc không được vượt quá 500 ký tự",
     }),
-    salaryMin: Joi.string().allow(""),
-    salaryMax: Joi.string().allow(""),
+    salaryMin: Joi.number().min(0).allow(""),
+    salaryMax: Joi.number().min(0).allow(""),
     position: Joi.string().allow(""),
     workingForm: Joi.string().allow(""),
     technologies: Joi.string().allow(""),
-    images: Joi.string().allow(""),
+    retainedImages: Joi.string(),
     description: Joi.string().allow(""),
   });
 
