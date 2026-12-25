@@ -118,9 +118,12 @@ export const loginPost = async (req: Request, res: Response) => {
 
 export const profilePatch = async (req: AccountRequest, res: Response) => {
   try {
-    req.body.logo = req.file ? req.file.path : "";
+    const { logo: _logo, ...profile } = req.body;
+    if (req.file) {
+      profile.logo = req.file.path;
+    }
 
-    await AccountCompany.updateOne({ _id: req.account.id }, req.body);
+    await AccountCompany.updateOne({ _id: req.account.id }, { $set: profile });
 
     res.json({
       code: "success",
