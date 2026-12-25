@@ -57,3 +57,56 @@ test("technology filter and page still work", async (t) => {
   assert.equal(calls.skip, 2);
   assert.equal(result.pagination.currentPage, 2);
 });
+
+function setupCompanyFilters(t) {
+  const companies = [
+    { id: "abc", _id: "abc", companyName: "ABC", city: "hanoi" },
+    { id: "xyz", _id: "xyz", companyName: "XYZ", city: "danang" },
+  ];
+  const cities = [
+    { id: "hanoi", name: "Hà Nội" },
+    { id: "danang", name: "Đà Nẵng" },
+  ];
+  let jobFilter;
+  t.mock.method(Cities, "findOne", async (filter) =>
+    cities.find((city) => city.name === filter.name) ?? null);
+  t.mock.method(Companies, "findOne", async (filter) =>
+    companies.find((company) => company.companyName === filter.companyName) ?? null);
+  t.mock.method(Companies, "find", async (filter) =>
+    companies.filter((company) =>
+      (!filter.city || company.city === filter.city) &&
+      (!filter.companyName || company.companyName === filter.companyName)));
+  t.mock.method(Jobs, "countDocuments", async (filter) => {
+    jobFilter = filter;
+    return 0;
+  });
+  t.mock.method(Jobs, "find", () => ({
+    limit() { return this; }, skip() { return this; },
+    async sort() { return []; },
+  }));
+  return () => jobFilter;
+}
+
+test("company and city filters must match the same company", async (t) => {
+  const filter = setupCompanyFilters(t);
+  await request({ city: "Đà Nẵng", company: "ABC" });
+  assert.deepEqual(filter().companyId, { $in: [] });
+  await request({ city: "Hà Nội", company: "ABC" });
+  assert.deepEqual(filter().companyId, { $in: ["abc"] });
+});
+
+test("unknown city or company returns no matching company IDs", async (t) => {
+  const filter = setupCompanyFilters(t);
+  await request({ city: "Không tồn tại" });
+  assert.deepEqual(filter().companyId, { $in: [] });
+  await request({ company: "Không tồn tại" });
+  assert.deepEqual(filter().companyId, { $in: [] });
+});
+
+test("city-only and company-only filters still work", async (t) => {
+  const filter = setupCompanyFilters(t);
+  await request({ city: "Đà Nẵng" });
+  assert.deepEqual(filter().companyId, { $in: ["xyz"] });
+  await request({ company: "ABC" });
+  assert.deepEqual(filter().companyId, { $in: ["abc"] });
+});
