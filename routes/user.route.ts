@@ -4,10 +4,16 @@ import * as userValidate from "../validates/user.validate";
 import multer from "multer";
 import { storage } from "../helpers/cloudinary.helper";
 import { verifyTokenUser } from "../middlewares/auth.middleware";
+import * as savedJobController from "../controllers/saved-job.controller";
 
 const router = Router();
 
 const upload = multer({ storage: storage });
+
+router.get("/saved-jobs", verifyTokenUser, savedJobController.savedJobList);
+router.get("/saved-jobs/:id", verifyTokenUser, savedJobController.savedJobStatus);
+router.post("/saved-jobs/:id", verifyTokenUser, savedJobController.saveJob);
+router.delete("/saved-jobs/:id", verifyTokenUser, savedJobController.removeSavedJob);
 
 router.post(
   "/register",

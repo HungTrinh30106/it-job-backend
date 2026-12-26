@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { AccountRequest } from "../interfaces/request.interface";
 import Jobs from "../models/jobs.model";
+import SavedJob from "../models/saved-job.model";
 import CityList from "../models/city-list.model";
 import CV from "../models/cv.model";
 import moment from "moment";
@@ -361,6 +362,7 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
     }
 
     await Jobs.deleteOne({ _id: jobId });
+    await SavedJob.deleteMany({ jobId });
 
     res.json({
       code: "success",
