@@ -8,6 +8,7 @@ import CityList from "../models/city-list.model";
 import CV from "../models/cv.model";
 import moment from "moment";
 import { getPagination } from "../helpers/pagination.helper";
+import { isValidSalaryRange } from "../helpers/salary.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -142,8 +143,16 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
 export const createJobPost = async (req: AccountRequest, res: Response) => {
   try {
     req.body.companyId = req.account.id;
-    req.body.salaryMin = req.body.salaryMin ? parseInt(req.body.salaryMin) : 0;
-    req.body.salaryMax = req.body.salaryMax ? parseInt(req.body.salaryMax) : 0;
+    const salaryMin = Number(req.body.salaryMin || 0);
+    const salaryMax = Number(req.body.salaryMax || 0);
+    if (!isValidSalaryRange(salaryMin, salaryMax)) {
+      return res.status(400).json({
+        code: "error",
+        message: "Khoảng lương không hợp lệ",
+      });
+    }
+    req.body.salaryMin = salaryMin;
+    req.body.salaryMax = salaryMax;
     req.body.technologies = req.body.technologies
       ? req.body.technologies.split(", ")
       : [];
@@ -261,6 +270,16 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
     for (const field of ["salaryMin", "salaryMax"]) {
       if (req.body[field] !== undefined) {
         update[field] = Number(req.body[field] || 0);
+      }
+    }
+    if (update.salaryMin !== undefined || update.salaryMax !== undefined) {
+      const salaryMin = Number(update.salaryMin ?? existJob.salaryMin ?? 0);
+      const salaryMax = Number(update.salaryMax ?? existJob.salaryMax ?? 0);
+      if (!isValidSalaryRange(salaryMin, salaryMax)) {
+        return res.status(400).json({
+          code: "error",
+          message: "Khoảng lương không hợp lệ",
+        });
       }
     }
     if (req.body.technologies !== undefined) {
