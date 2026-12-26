@@ -5,6 +5,7 @@ import cors from "cors";
 import routes from "./routes/index.route";
 import { connectDB } from "./configs/database.config";
 import cookieParser from "cookie-parser";
+import docsRoute from "./routes/docs.route";
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
@@ -29,6 +30,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 // Thiết lập đường dẫn
+app.use("/api-docs", docsRoute);
 app.use("/", routes);
 
 app.listen(port, "0.0.0.0", () => {
