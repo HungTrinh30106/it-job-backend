@@ -7,6 +7,7 @@ import CV from "../models/cv.model";
 import AccountCompany from "../models/account-company.model";
 import Jobs from "../models/jobs.model";
 import moment from "moment";
+import { getPagination } from "../helpers/pagination.helper";
 
 export const registerPost = async (req: Request, res: Response) => {
   try {
@@ -133,23 +134,11 @@ export const cvList = async (req: AccountRequest, res: Response) => {
     };
 
     // Phân trang
-    const limitItems = 2;
-    let page = 1;
-    if (req.query.page && parseInt(`${req.query.page}`) > 0) {
-      page = parseInt(`${req.query.page}`);
-    }
-    const skip = (page - 1) * limitItems;
     const totalRecord = await CV.countDocuments(find);
-    const totalPage = Math.ceil(totalRecord / limitItems);
-    const pagination = {
-      totalPage: totalPage,
-      totalRecord: totalRecord,
-      skip: skip,
-      currentPage: page,
-    };
+    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
     // Hết Phân trang
 
-    const cvList = await CV.find(find).limit(limitItems).skip(skip).sort({
+    const cvList = await CV.find(find).limit(limitItems).skip(pagination.skip).sort({
       createdAt: "desc",
     });
 

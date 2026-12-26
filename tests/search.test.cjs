@@ -110,3 +110,21 @@ test("city-only and company-only filters still work", async (t) => {
   await request({ company: "ABC" });
   assert.deepEqual(filter().companyId, { $in: ["abc"] });
 });
+
+test("search honors a requested page size and clamps pages beyond the last page", async (t) => {
+  const calls = setup(t, [], 12);
+  const result = await request({ limitItem: "5", page: "999" });
+  assert.equal(calls.limit, 5);
+  assert.equal(calls.skip, 10);
+  assert.deepEqual(result.pagination, {
+    totalPage: 3, totalRecord: 12, currentPage: 3, skip: 10,
+  });
+});
+
+test("search falls back for malformed page and limits oversized requests", async (t) => {
+  const calls = setup(t, [], 120);
+  const result = await request({ limitItem: "999", page: "2abc" });
+  assert.equal(calls.limit, 50);
+  assert.equal(calls.skip, 0);
+  assert.equal(result.pagination.currentPage, 1);
+});
