@@ -10,6 +10,7 @@ import CV from "../models/cv.model";
 import moment from "moment";
 import { getPagination } from "../helpers/pagination.helper";
 import { isValidSalaryRange } from "../helpers/salary.helper";
+import { canChangeJobStatus, effectiveJobStatus, isJobStatus, publicJobFilter } from "../helpers/job-status.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -144,6 +145,7 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
 export const createJobPost = async (req: AccountRequest, res: Response) => {
   try {
     req.body.companyId = req.account.id;
+    req.body.status = "draft";
     const salaryMin = Number(req.body.salaryMin || 0);
     const salaryMax = Number(req.body.salaryMax || 0);
     if (!isValidSalaryRange(salaryMin, salaryMax)) {
@@ -159,7 +161,7 @@ export const createJobPost = async (req: AccountRequest, res: Response) => {
       : [];
     req.body.images = [];
 
-    for (const file of req.files as Express.Multer.File[]) {
+    for (const file of (req.files as Express.Multer.File[] | undefined) ?? []) {
       req.body.images.push(file.path);
     }
 
@@ -182,8 +184,13 @@ export const createJobPost = async (req: AccountRequest, res: Response) => {
 export const jobList = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.account.id;
+    const status = req.query.status;
+    if (status !== undefined && !isJobStatus(status)) {
+      return res.status(400).json({ code: "error", message: "Trạng thái không hợp lệ" });
+    }
     const find = {
       companyId: id,
+      ...(status === "published" ? publicJobFilter() : status ? { status } : {}),
     };
 
     // Phân trang
@@ -201,6 +208,7 @@ export const jobList = async (req: AccountRequest, res: Response) => {
     for (const item of jobs) {
       const itemFinal = {
         id: item._id,
+        status: effectiveJobStatus(item.status),
         title: item.title,
         salaryMin: item.salaryMin,
         salaryMax: item.salaryMax,
@@ -346,6 +354,37 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
   }
 };
 
+export const changeJobStatus = async (req: AccountRequest, res: Response) => {
+  const jobId = req.params.id;
+  const nextStatus = req.body.status;
+  if (typeof jobId !== "string" || !/^[a-f0-9]{24}$/i.test(jobId) || !isJobStatus(nextStatus)) {
+    return res.status(400).json({ code: "error", message: "ID hoặc trạng thái không hợp lệ" });
+  }
+  try {
+    const companyId = req.account.id;
+    const job = await Jobs.findOne({ _id: jobId, companyId });
+    if (!job) {
+      return res.status(404).json({ code: "error", message: "Không tìm thấy tin tuyển dụng" });
+    }
+    const current = effectiveJobStatus(job.status);
+    if (!canChangeJobStatus(current, nextStatus)) {
+      return res.status(400).json({ code: "error", message: "Không thể chuyển trạng thái này" });
+    }
+    // So sánh trạng thái cũ khi cập nhật để tránh hai yêu cầu ghi đè nhau.
+    const previous = job.status === undefined ? { $exists: false } : job.status;
+    const result = await Jobs.updateOne(
+      { _id: jobId, companyId, status: previous },
+      { $set: { status: nextStatus } },
+    );
+    if (result.matchedCount === 0) {
+      return res.status(409).json({ code: "error", message: "Trạng thái đã thay đổi, vui lòng tải lại" });
+    }
+    return res.json({ code: "success", message: "Đã cập nhật trạng thái" });
+  } catch {
+    return res.status(500).json({ code: "error", message: "Không cập nhật được trạng thái" });
+  }
+};
+
 export const deleteJobDel = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
@@ -361,7 +400,14 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
       return;
     }
 
-    await Jobs.deleteOne({ _id: jobId });
+    if (effectiveJobStatus(existJob.status) !== "draft") {
+      return res.status(400).json({ code: "error", message: "Chỉ được xóa bản nháp. Hãy đóng tin để giữ lịch sử." });
+    }
+
+    const deleted = await Jobs.deleteOne({ _id: jobId, companyId, status: "draft" });
+    if (deleted.deletedCount === 0) {
+      return res.status(409).json({ code: "error", message: "Tin đã thay đổi, vui lòng tải lại" });
+    }
     await SavedJob.deleteMany({ jobId });
 
     res.json({
@@ -457,7 +503,7 @@ export const detail = async (req: Request, res: Response) => {
     };
 
     // Lấy ra danh sách công việc
-    const jobs = await Jobs.find({ companyId: id }).sort({ createdAt: "desc" });
+    const jobs = await Jobs.find({ companyId: id, ...publicJobFilter() }).sort({ createdAt: "desc" });
 
     const cityInfo = await CityList.findOne({ _id: existCompany?.city });
 

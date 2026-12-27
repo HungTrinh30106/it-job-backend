@@ -6,4 +6,4 @@
 - Sau mỗi UP đã triển khai, commit bằng tiếng Việt và đẩy nhánh riêng lên GitHub theo yêu cầu đã thống nhất. Giữ nguyên thay đổi ngoài phạm vi và tránh đưa chúng vào commit.
 - Với kiến thức mới, giải thích lý thuyết từ cơ bản bằng ví dụ nhỏ, chỉ ra file và đoạn code liên quan. Cập nhật docs/learning/UPxx.md để người dùng đọc lại. Thêm câu hỏi hoặc bài tập ngắn khi phù hợp.
 - Chủ động báo khi cần nâng cấp UI/UX đáng kể. Ưu tiên hoàn thiện luồng nghiệp vụ trước, nâng giao diện theo từng chức năng khi cần và dành một lượt hoàn thiện trước khi bảo vệ.
-- UP10 đang tạm hoãn theo yêu cầu mới nhất. Chỉ triển khai khi người dùng yêu cầu tiếp tục.
+- UP10 đã được duyệt triển khai vòng đời tin tuyển dụng.

@@ -35,6 +35,8 @@ router.post(
 
 router.get("/job/list", verifyTokenCompany, companyController.jobList);
 
+router.patch("/job/status/:id", verifyTokenCompany, companyController.changeJobStatus);
+
 router.get("/job/detail/:id", verifyTokenCompany, companyController.jobDetail);
 
 router.patch(
