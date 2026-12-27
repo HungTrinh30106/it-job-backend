@@ -1139,6 +1139,18 @@
                       "type": "string",
                       "format": "binary"
                     }
+                  },
+                  "applicationDeadline": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true,
+                    "description": "Thời điểm ISO có múi giờ. Chuỗi rỗng khi gửi form để bỏ hạn."
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "nullable": true,
+                    "description": "Số người cần tuyển. Chuỗi rỗng khi gửi form để bỏ giới hạn."
                   }
                 },
                 "required": [
@@ -1353,6 +1365,18 @@
                     "type": "string",
                     "description": "Chuỗi JSON chứa các URL ảnh cũ muốn giữ",
                     "example": "[\"https://example.com/image.jpg\"]"
+                  },
+                  "applicationDeadline": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true,
+                    "description": "Thời điểm ISO có múi giờ. Chuỗi rỗng khi gửi form để bỏ hạn."
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "nullable": true,
+                    "description": "Số người cần tuyển. Chuỗi rỗng khi gửi form để bỏ giới hạn."
                   }
                 }
               }
@@ -2312,6 +2336,21 @@
               "paused",
               "closed"
             ]
+          },
+          "applicationDeadline": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Thời điểm ISO có múi giờ. Chuỗi rỗng khi gửi form để bỏ hạn."
+          },
+          "openings": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Số người cần tuyển. Chuỗi rỗng khi gửi form để bỏ giới hạn."
+          },
+          "isExpired": {
+            "type": "boolean"
           }
         }
       },

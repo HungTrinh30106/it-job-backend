@@ -3,6 +3,7 @@ import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
 import CV from "../models/cv.model";
 import { publicJobFilter } from "../helpers/job-status.helper";
+import { isDeadlineExpired } from "../helpers/job-limits.helper";
 
 export const detail = async (req: Request, res: Response) => {
   try {
@@ -30,6 +31,9 @@ export const detail = async (req: Request, res: Response) => {
 
     const jobDetail = {
       id: record._id,
+      applicationDeadline: record.applicationDeadline,
+      openings: record.openings,
+      isExpired: isDeadlineExpired(record.applicationDeadline),
       title: record.title,
       companyName: companyInfo.companyName,
       salaryMin: record.salaryMin,
@@ -64,9 +68,13 @@ export const detail = async (req: Request, res: Response) => {
 
 export const applyPost = async (req: Request, res: Response) => {
   try {
-    if (typeof req.body.jobId !== "string" || !/^[a-f0-9]{24}$/i.test(req.body.jobId) ||
-        !(await Jobs.exists({ _id: req.body.jobId, ...publicJobFilter() }))) {
+    if (typeof req.body.jobId !== "string" || !/^[a-f0-9]{24}$/i.test(req.body.jobId)) {
       return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
+    }
+    const job = await Jobs.findOne({ _id: req.body.jobId, ...publicJobFilter() });
+    if (!job) return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
+    if (isDeadlineExpired(job.applicationDeadline)) {
+      return res.status(400).json({ code: "error", message: "Tin đã hết hạn ứng tuyển" });
     }
     if (!req.file || !req.file.path) {
       res.json({
