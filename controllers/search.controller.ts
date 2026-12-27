@@ -3,12 +3,13 @@ import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
 import CityList from "../models/city-list.model";
 import { getPagination } from "../helpers/pagination.helper";
+import { publicJobFilter } from "../helpers/job-status.helper";
 
 export const search = async (req: Request, res: Response) => {
   try {
     const dataFinal: any = [];
 
-    const find: any = {};
+    const find: any = publicJobFilter();
 
     if (req.query.language) {
       find.technologies = req.query.language;

@@ -2,12 +2,13 @@ import { Request, Response } from "express";
 import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
 import CV from "../models/cv.model";
+import { publicJobFilter } from "../helpers/job-status.helper";
 
 export const detail = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
 
-    const record = await Jobs.findOne({ _id: id });
+    const record = await Jobs.findOne({ _id: id, ...publicJobFilter() });
 
     if (!record) {
       res.json({
@@ -63,6 +64,10 @@ export const detail = async (req: Request, res: Response) => {
 
 export const applyPost = async (req: Request, res: Response) => {
   try {
+    if (typeof req.body.jobId !== "string" || !/^[a-f0-9]{24}$/i.test(req.body.jobId) ||
+        !(await Jobs.exists({ _id: req.body.jobId, ...publicJobFilter() }))) {
+      return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
+    }
     if (!req.file || !req.file.path) {
       res.json({
         code: "error",

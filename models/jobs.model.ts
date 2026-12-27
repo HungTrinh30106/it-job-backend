@@ -1,8 +1,10 @@
 import mongoose from "mongoose";
+import { jobStatuses } from "../helpers/job-status.helper";
 
 const schema = new mongoose.Schema(
   {
     companyId: String,
+    status: { type: String, enum: jobStatuses },
     title: String,
     salaryMin: Number,
     salaryMax: Number,

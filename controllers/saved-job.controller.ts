@@ -3,6 +3,7 @@ import { AccountRequest } from "../interfaces/request.interface";
 import Jobs from "../models/jobs.model";
 import SavedJob from "../models/saved-job.model";
 import { getPagination } from "../helpers/pagination.helper";
+import { publicJobFilter } from "../helpers/job-status.helper";
 
 const validId = (id: unknown): id is string =>
   typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
@@ -18,7 +19,7 @@ export const saveJob = async (req: AccountRequest, res: Response) => {
   if (!validId(jobId)) return invalidId(res);
   const userId = req.account.id;
   try {
-    if (!(await Jobs.exists({ _id: jobId }))) {
+    if (!(await Jobs.exists({ _id: jobId, ...publicJobFilter() }))) {
       return res.status(404).json({ code: "error", message: "Không tìm thấy công việc" });
     }
     await SavedJob.init();
@@ -71,7 +72,7 @@ export const savedJobList = async (req: AccountRequest, res: Response) => {
       .sort({ createdAt: -1, _id: -1 })
       .skip(pagination.skip)
       .limit(limitItems)
-      .populate("jobId")
+      .populate({ path: "jobId", match: publicJobFilter() })
       .lean();
     // Tin đã bị xóa có thể không còn khi populate.
     const jobs = records.filter((record) => record.jobId != null);
