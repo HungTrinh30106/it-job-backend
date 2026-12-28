@@ -5,12 +5,19 @@ import CityList from "../models/city-list.model";
 import { getPagination } from "../helpers/pagination.helper";
 import { publicJobFilter } from "../helpers/job-status.helper";
 import { isDeadlineExpired } from "../helpers/job-limits.helper";
+import { getJobSearchConditions, parseJobSearchFilters } from "../helpers/job-search-filter.helper";
 
 export const search = async (req: Request, res: Response) => {
   try {
+    const parsed = parseJobSearchFilters(req.query);
+    if (!parsed.valid) {
+      return res.status(400).json({ code: "error", message: parsed.message });
+    }
     const dataFinal: any = [];
 
     const find: any = publicJobFilter();
+    const conditions = getJobSearchConditions(parsed.filters);
+    if (conditions.length) find.$and = conditions;
 
     if (req.query.language) {
       find.technologies = req.query.language;
