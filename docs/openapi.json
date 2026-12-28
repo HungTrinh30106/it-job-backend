@@ -81,6 +81,24 @@
             }
           },
           {
+            "name": "salaryMin",
+            "in": "query",
+            "description": "Lương mong muốn tối thiểu (USD). Lọc các khoảng lương giao với khoảng mong muốn.",
+            "schema": { "type": "number", "minimum": 0, "exclusiveMinimum": true }
+          },
+          {
+            "name": "salaryMax",
+            "in": "query",
+            "description": "Lương mong muốn tối đa (USD). Tin chưa công bố cả hai mức lương sẽ không xuất hiện khi lọc lương.",
+            "schema": { "type": "number", "minimum": 0, "exclusiveMinimum": true }
+          },
+          {
+            "name": "postedWithin",
+            "in": "query",
+            "description": "Số ngày gần nhất tính từ thời điểm gọi API. Có thể kết hợp với các bộ lọc khác.",
+            "schema": { "type": "integer", "enum": [1, 7, 30] }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
