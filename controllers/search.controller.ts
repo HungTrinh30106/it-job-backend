@@ -4,6 +4,7 @@ import AccountCompany from "../models/account-company.model";
 import CityList from "../models/city-list.model";
 import { getPagination } from "../helpers/pagination.helper";
 import { publicJobFilter } from "../helpers/job-status.helper";
+import { isDeadlineExpired } from "../helpers/job-limits.helper";
 
 export const search = async (req: Request, res: Response) => {
   try {
@@ -65,6 +66,9 @@ export const search = async (req: Request, res: Response) => {
       if (companyInfo && cityInfo) {
         const itemFinal = {
           id: item._id,
+          applicationDeadline: item.applicationDeadline,
+          openings: item.openings,
+          isExpired: isDeadlineExpired(item.applicationDeadline),
           companyLogo: companyInfo.logo,
           title: item.title,
           companyName: companyInfo.companyName,

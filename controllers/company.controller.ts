@@ -11,6 +11,7 @@ import moment from "moment";
 import { getPagination } from "../helpers/pagination.helper";
 import { isValidSalaryRange } from "../helpers/salary.helper";
 import { canChangeJobStatus, effectiveJobStatus, isJobStatus, publicJobFilter } from "../helpers/job-status.helper";
+import { parseJobLimits, isDeadlineExpired } from "../helpers/job-limits.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -146,6 +147,11 @@ export const createJobPost = async (req: AccountRequest, res: Response) => {
   try {
     req.body.companyId = req.account.id;
     req.body.status = "draft";
+    try {
+      Object.assign(req.body, parseJobLimits(req.body));
+    } catch (error) {
+      return res.status(400).json({ code: "error", message: (error as Error).message });
+    }
     const salaryMin = Number(req.body.salaryMin || 0);
     const salaryMax = Number(req.body.salaryMax || 0);
     if (!isValidSalaryRange(salaryMin, salaryMax)) {
@@ -209,6 +215,9 @@ export const jobList = async (req: AccountRequest, res: Response) => {
       const itemFinal = {
         id: item._id,
         status: effectiveJobStatus(item.status),
+        applicationDeadline: item.applicationDeadline,
+        openings: item.openings,
+        isExpired: isDeadlineExpired(item.applicationDeadline),
         title: item.title,
         salaryMin: item.salaryMin,
         salaryMax: item.salaryMax,
@@ -271,6 +280,11 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
     }
 
     const update: Record<string, unknown> = {};
+    try {
+      Object.assign(update, parseJobLimits(req.body));
+    } catch (error) {
+      return res.status(400).json({ code: "error", message: (error as Error).message });
+    }
     for (const field of ["title", "description", "position", "workingForm"]) {
       if (req.body[field] !== undefined) {
         update[field] = req.body[field];
@@ -512,6 +526,9 @@ export const detail = async (req: Request, res: Response) => {
     for (const item of jobs) {
       const itemFinal = {
         id: item._id,
+        applicationDeadline: item.applicationDeadline,
+        openings: item.openings,
+        isExpired: isDeadlineExpired(item.applicationDeadline),
         companyLogo: existCompany.logo,
         title: item.title,
         companyName: existCompany.companyName,

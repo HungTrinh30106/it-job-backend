@@ -5,6 +5,8 @@ const schema = new mongoose.Schema(
   {
     companyId: String,
     status: { type: String, enum: jobStatuses },
+    applicationDeadline: { type: Date, default: null },
+    openings: { type: Number, default: null, min: 1, validate: (v: number | null) => v == null || Number.isSafeInteger(v) },
     title: String,
     salaryMin: Number,
     salaryMax: Number,
