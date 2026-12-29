@@ -99,6 +99,12 @@
             "schema": { "type": "integer", "enum": [1, 7, 30] }
           },
           {
+            "name": "sortBy",
+            "in": "query",
+            "description": "Sắp xếp theo ngày tạo mới nhất hoặc lương cao nhất. Tin chưa có lương nằm cuối khi sắp theo lương.",
+            "schema": { "type": "string", "enum": ["newest", "salary_desc"], "default": "newest" }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {

@@ -6,9 +6,14 @@ import { getPagination } from "../helpers/pagination.helper";
 import { publicJobFilter } from "../helpers/job-status.helper";
 import { isDeadlineExpired } from "../helpers/job-limits.helper";
 import { getJobSearchConditions, parseJobSearchFilters } from "../helpers/job-search-filter.helper";
+import { getSalarySortPipeline, parseJobSearchSort } from "../helpers/job-search-sort.helper";
 
 export const search = async (req: Request, res: Response) => {
   try {
+    const sortBy = parseJobSearchSort(req.query.sortBy);
+    if (!sortBy) {
+      return res.status(400).json({ code: "error", message: "Cách sắp xếp không hợp lệ" });
+    }
     const parsed = parseJobSearchFilters(req.query);
     if (!parsed.valid) {
       return res.status(400).json({ code: "error", message: parsed.message });
@@ -59,10 +64,12 @@ export const search = async (req: Request, res: Response) => {
     const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
     // Hết phân trang
 
-    const jobs = await Jobs.find(find)
-      .limit(limitItems)
-      .skip(pagination.skip)
-      .sort({ createdAt: "desc" });
+    const jobs = sortBy === "salary_desc"
+      ? await Jobs.aggregate(getSalarySortPipeline(find, pagination.skip, limitItems))
+      : await Jobs.find(find)
+          .limit(limitItems)
+          .skip(pagination.skip)
+          .sort({ createdAt: -1, _id: -1 });
 
     for (const item of jobs) {
       const companyInfo = await AccountCompany.findOne({
