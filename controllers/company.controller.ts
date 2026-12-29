@@ -13,6 +13,8 @@ import { isValidSalaryRange } from "../helpers/salary.helper";
 import { canChangeJobStatus, effectiveJobStatus, isJobStatus, publicJobFilter } from "../helpers/job-status.helper";
 import { parseJobLimits, isDeadlineExpired } from "../helpers/job-limits.helper";
 import { getCompanyApplicationFilter } from "../helpers/application-owner.helper";
+import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
+import { isActiveApplicationStatus, isApplicationDuplicateError } from "../helpers/application-status.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -750,9 +752,12 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       });
     }
 
+    if (cv.userId && cv.jobId && isActiveApplicationStatus(status) && !await isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
+      return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
+    }
     const result = await CV.updateOne(
       { _id: cv._id },
-      { $set: { status: status } },
+      { $set: { status, ...(cv.userId && cv.jobId ? { isActive: isActiveApplicationStatus(status) } : {}) } },
     );
     if (result.matchedCount === 0) {
       return res.status(404).json({
@@ -766,6 +771,9 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       message: "Đã cập nhật!",
     });
   } catch (error) {
+    if (isApplicationDuplicateError(error)) {
+      return res.status(409).json({ code: "error", message: "Ứng viên đã có đơn đang hiệu lực cho tin này" });
+    }
     console.log(error);
     res.json({
       code: "error",

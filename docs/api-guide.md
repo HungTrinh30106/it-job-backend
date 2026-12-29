@@ -14,3 +14,16 @@ Khi thay đổi router, cập nhật `docs/openapi.json` và chạy
 `node --test tests/openapi.test.cjs` để kiểm tra đường dẫn, tham chiếu và
 việc phục vụ Swagger UI. Một số API trả HTTP 200 ngay cả khi xử lý thất bại,
 vì vậy hãy kiểm tra thêm trường `code` trong phản hồi.
+
+## Chỉ mục đơn ứng tuyển
+
+Trước khi chạy bản backend có UP15, tạm dừng các bản cũ đang ghi đơn ứng tuyển.
+Chạy `yarn applications:check` để kiểm tra dữ liệu. Lệnh chỉ đọc.
+Nếu báo ID, trạng thái không hợp lệ hoặc đơn trùng, kiểm tra và xử lý dữ liệu
+với chủ dự án trước khi tiếp tục. Công cụ không tự xóa đơn.
+
+Chạy `yarn applications:prepare` để bổ sung cờ hiệu lực cho đơn có đủ ID
+và tạo chỉ mục duy nhất. Sau đó chạy `yarn build` rồi khởi động backend mới.
+Đơn cũ thiếu ID ứng viên được giữ nguyên. Khi đổi môi trường hoặc cơ sở dữ liệu,
+chạy lại bước kiểm tra và chuẩn bị. API sẽ tạm từ chối ứng tuyển nếu chưa có
+chỉ mục hoặc phát hiện đơn của cặp ID chưa được chuẩn bị.

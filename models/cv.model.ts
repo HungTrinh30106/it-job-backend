@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { applicationIndexFilter, applicationIndexKeys, applicationIndexName } from "../helpers/application-status.helper";
 
 const schema = new mongoose.Schema(
   {
@@ -6,6 +7,7 @@ const schema = new mongoose.Schema(
     companyId: { type: String, index: true },
     fullName: String,
     jobId: String,
+    isActive: { type: Boolean, default: true },
     email: String,
     phone: String,
     fileCV: String,
@@ -20,8 +22,16 @@ const schema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    autoIndex: false,
   },
 );
+
+// Chạy công cụ chuẩn bị dữ liệu trước khi tạo chỉ mục này trong MongoDB.
+schema.index(applicationIndexKeys, {
+  name: applicationIndexName,
+  unique: true,
+  partialFilterExpression: applicationIndexFilter,
+});
 
 const CV = mongoose.model("CV", schema, "cvs");
 

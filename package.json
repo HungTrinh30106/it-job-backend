@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon --exec ts-node index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "applications:check": "node scripts/prepare-application-index.cjs",
+    "applications:prepare": "node scripts/prepare-application-index.cjs --apply"
   },
   "dependencies": {
     "@types/cookie-parser": "^1.4.10",
