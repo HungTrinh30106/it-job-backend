@@ -12,10 +12,11 @@ import { getPagination } from "../helpers/pagination.helper";
 import { isValidSalaryRange } from "../helpers/salary.helper";
 import { canChangeJobStatus, effectiveJobStatus, isJobStatus, publicJobFilter } from "../helpers/job-status.helper";
 import { parseJobLimits, isDeadlineExpired } from "../helpers/job-limits.helper";
+import { getCompanyApplicationFilter } from "../helpers/application-owner.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
-  if (!cv) {
+  if (!cv || (cv.companyId && cv.companyId !== companyId)) {
     return null;
   }
 
@@ -566,9 +567,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
 
     const idJobList = jobList?.map((item: any) => item.id);
 
-    const find = {
-      jobId: { $in: idJobList },
-    };
+    const find = getCompanyApplicationFilter(id, idJobList);
 
     // Phân trang
     const totalRecord = await CV.countDocuments(find);
@@ -584,6 +583,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
 
     for (const item of cvList) {
       const jobInfo = jobList.find((job: any) => job.id == item.jobId);
+      if (!jobInfo) continue;
 
       const itemFinal = {
         id: item.id,
@@ -623,7 +623,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
     const companyId = req.account.id;
 
     const cv: any = await CV.findOne({ _id: id });
-    if (!cv) {
+    if (!cv || (cv.companyId && cv.companyId !== companyId)) {
       return res.json({
         code: "error",
         message: "Không tìm thấy CV!",

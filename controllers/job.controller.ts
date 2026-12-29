@@ -4,6 +4,7 @@ import AccountCompany from "../models/account-company.model";
 import CV from "../models/cv.model";
 import { publicJobFilter } from "../helpers/job-status.helper";
 import { isDeadlineExpired } from "../helpers/job-limits.helper";
+import { AccountRequest } from "../interfaces/request.interface";
 
 export const detail = async (req: Request, res: Response) => {
   try {
@@ -66,8 +67,11 @@ export const detail = async (req: Request, res: Response) => {
   }
 };
 
-export const applyPost = async (req: Request, res: Response) => {
+export const applyPost = async (req: AccountRequest, res: Response) => {
   try {
+    if (!req.account?.id) {
+      return res.status(401).json({ code: "error", message: "Vui lòng đăng nhập ứng viên" });
+    }
     if (typeof req.body.jobId !== "string" || !/^[a-f0-9]{24}$/i.test(req.body.jobId)) {
       return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
     }
@@ -84,9 +88,15 @@ export const applyPost = async (req: Request, res: Response) => {
       return;
     }
 
-    req.body.fileCV = req.file.path;
-
-    const newRecord = await new CV(req.body);
+    const newRecord = new CV({
+      userId: req.account.id,
+      jobId: job.id,
+      companyId: job.companyId,
+      fullName: req.account.fullName,
+      email: req.account.email,
+      phone: req.body.phone,
+      fileCV: req.file.path,
+    });
     await newRecord.save();
 
     res.json({

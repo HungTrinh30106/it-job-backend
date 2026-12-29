@@ -65,9 +65,8 @@ test("Chi tiết và ứng tuyển chỉ truy vấn tin công khai", async (t) =
   t.mock.method(Jobs, "findOne", async (value) => { filter = value; return null; });
   await detail({ params: { id } }, response());
   assert.deepEqual(filter, { _id: id, ...publicJobFilter() });
-  t.mock.method(Jobs, "exists", async (value) => { filter = value; return null; });
   const res = response();
-  await applyPost({ body: { jobId: id }, file: { path: "cv.pdf" } }, res);
+  await applyPost({ account: { id: "65def1234567890123456789" }, body: { jobId: id }, file: { path: "cv.pdf" } }, res);
   assert.deepEqual(filter, { _id: id, ...publicJobFilter() });
   assert.equal(res.statusCode, 400);
 });

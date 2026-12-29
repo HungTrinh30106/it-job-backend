@@ -225,6 +225,10 @@
           "Job"
         ],
         "summary": "Nộp CV",
+        "description": "Cần đăng nhập bằng tài khoản ứng viên. Họ tên, email và ID được lấy từ tài khoản đã xác thực. ID doanh nghiệp lấy từ tin tuyển dụng.",
+        "security": [
+          { "sessionCookie": [] }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -236,15 +240,9 @@
                     "type": "string",
                     "example": "6ad5e859790d00b03d41ee21"
                   },
-                  "fullName": {
-                    "type": "string"
-                  },
-                  "email": {
-                    "type": "string",
-                    "format": "email"
-                  },
                   "phone": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^0[0-9]{9}$"
                   },
                   "fileCV": {
                     "type": "string",
@@ -253,8 +251,6 @@
                 },
                 "required": [
                   "jobId",
-                  "fullName",
-                  "email",
                   "phone",
                   "fileCV"
                 ]
@@ -282,6 +278,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Chưa xác thực ứng viên. Middleware phiên hiện có có thể trả code error với HTTP 200."
           }
         }
       }
