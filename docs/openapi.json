@@ -247,6 +247,11 @@
                   "fileCV": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "coverLetter": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Thư ứng tuyển tùy chọn, lưu dưới dạng văn bản."
                   }
                 },
                 "required": [

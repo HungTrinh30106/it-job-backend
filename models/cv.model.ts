@@ -12,6 +12,7 @@ const schema = new mongoose.Schema(
     email: String,
     phone: String,
     fileCV: String,
+    coverLetter: { type: String, trim: true, default: "", maxlength: 2000 },
     viewed: {
       type: Boolean,
       default: false,

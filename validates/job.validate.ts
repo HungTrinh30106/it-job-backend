@@ -12,12 +12,17 @@ const applicationSchema = Joi.object({
     "string.empty": "Vui lòng nhập số điện thoại",
     "any.required": "Vui lòng nhập số điện thoại",
   }),
+  coverLetter: Joi.string().trim().allow("").max(2000).optional().messages({
+    "string.max": "Thư ứng tuyển tối đa 2.000 ký tự",
+    "string.base": "Thư ứng tuyển phải là văn bản",
+  }),
 }).unknown(true);
 
 export const applyPost = (req: Request, res: Response, next: NextFunction) => {
-  const { error } = applicationSchema.validate(req.body);
+  const { error, value } = applicationSchema.validate(req.body);
   if (error) {
     return res.status(400).json({ code: "error", message: error.details[0].message });
   }
+  if (value.coverLetter !== undefined) req.body.coverLetter = value.coverLetter;
   next();
 };

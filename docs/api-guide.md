@@ -35,3 +35,10 @@ chỉ mục hoặc phát hiện đơn của cặp ID chưa được chuẩn bị
 ứng viên đã xác thực mới được rút. Sau khi rút, ứng viên có thể nộp lại nếu
 tin vẫn nhận đơn. Đường dẫn DELETE cũ của ứng viên cũng thực hiện thao tác rút.
 Doanh nghiệp không thể xóa hoặc đổi trạng thái đơn đã rút.
+
+## Thư ứng tuyển
+
+Khi gọi `POST /job/apply` bằng multipart, có thể gửi thêm `coverLetter`
+dạng văn bản tối đa 2.000 ký tự. Khoảng trắng ở hai đầu được bỏ khi lưu.
+Thư được trả về trong chi tiết đơn của ứng viên và doanh nghiệp có quyền xem.
+Đơn cũ chưa có thư trả chuỗi rỗng.
