@@ -32,7 +32,7 @@ test("Từ chối ngày sai và số lượng không nguyên dương", () => {
 test("Không lưu CV khi tin đã hết hạn", async (t) => {
   t.mock.method(Jobs, "findOne", async () => ({ applicationDeadline: new Date("2000-01-01T00:00:00Z") }));
   const res = { statusCode: 200, status(n) { this.statusCode = n; return this; }, json(body) { this.body = body; return this; } };
-  await applyPost({ body: { jobId: "65abc1234567890123456789" }, file: { path: "cv.pdf" } }, res);
+  await applyPost({ account: { id: "65def1234567890123456789" }, body: { jobId: "65abc1234567890123456789" }, file: { path: "cv.pdf" } }, res);
   assert.equal(res.statusCode, 400);
   assert.match(res.body.message, /hết hạn/);
 });

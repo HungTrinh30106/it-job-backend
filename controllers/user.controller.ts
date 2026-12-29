@@ -8,6 +8,7 @@ import AccountCompany from "../models/account-company.model";
 import Jobs from "../models/jobs.model";
 import moment from "moment";
 import { getPagination } from "../helpers/pagination.helper";
+import { getUserApplicationFilter } from "../helpers/application-owner.helper";
 
 export const registerPost = async (req: Request, res: Response) => {
   try {
@@ -129,9 +130,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
   try {
     const email = req.account.email;
 
-    const find = {
-      email: email,
-    };
+    const find = getUserApplicationFilter(req.account.id, email);
 
     // Phân trang
     const totalRecord = await CV.countDocuments(find);
@@ -200,10 +199,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
       });
     }
 
-    const find = {
-      email: email,
-      _id: req.params.id,
-    };
+    const find = { _id: req.params.id, ...getUserApplicationFilter(req.account.id, email) };
 
     const cv = await CV.findOne(find);
     if (!cv) {
@@ -221,9 +217,9 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
     if (jobInfo && companyInfo) {
       const dataFinal = {
         id: cv.id,
-        fullName: account.fullName,
-        email: account.email,
-        phone: account.phone,
+        fullName: cv.fullName,
+        email: cv.email,
+        phone: cv.phone,
         fileCV: cv.fileCV,
         jobTitle: jobInfo.title,
         jobId: jobInfo.id,
@@ -255,7 +251,7 @@ export const cvDelete = async (req: AccountRequest, res: Response) => {
 
     const deletedCV = await CV.findOneAndDelete({
       _id: id,
-      email: req.account.email,
+      ...getUserApplicationFilter(req.account.id, req.account.email),
     });
 
     if (!deletedCV) {
