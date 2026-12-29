@@ -279,9 +279,24 @@
               }
             }
           },
+          "409": { "description": "Đã có đơn đang hiệu lực. Phản hồi có applicationId nếu tìm được đơn." },
+          "503": { "description": "Chỉ mục ứng tuyển chưa được chuẩn bị." },
           "401": {
             "description": "Chưa xác thực ứng viên. Middleware phiên hiện có có thể trả code error với HTTP 200."
           }
+        }
+      }
+    },
+    "/job/apply/status/{id}": {
+      "get": {
+        "tags": ["Job"],
+        "summary": "Kiểm tra đơn đang hiệu lực của ứng viên",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Trả code, applied và applicationId khi có đơn." },
+          "400": { "description": "ID công việc không hợp lệ." },
+          "503": { "description": "Chưa chuẩn bị chỉ mục hoặc không thể kiểm tra." }
         }
       }
     },
@@ -1487,6 +1502,7 @@
           "Company"
         ],
         "summary": "Cập nhật trạng thái CV",
+        "description": "Đơn chờ xét và đã duyệt còn hiệu lực. Mở lại đơn đã từ chối có thể trả 409 nếu ứng viên đã có đơn mới.",
         "parameters": [
           {
             "name": "id",

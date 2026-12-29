@@ -9,6 +9,7 @@ const upload = multer({ storage: storage });
 
 const router = Router();
 router.get("/detail/:id", jobController.detail);
+router.get("/apply/status/:id", verifyTokenUser, jobController.applicationStatus);
 
 router.post(
   "/apply",

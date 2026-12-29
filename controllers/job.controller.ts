@@ -5,6 +5,8 @@ import CV from "../models/cv.model";
 import { publicJobFilter } from "../helpers/job-status.helper";
 import { isDeadlineExpired } from "../helpers/job-limits.helper";
 import { AccountRequest } from "../interfaces/request.interface";
+import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
+import { isApplicationDuplicateError } from "../helpers/application-status.helper";
 
 export const detail = async (req: Request, res: Response) => {
   try {
@@ -67,6 +69,23 @@ export const detail = async (req: Request, res: Response) => {
   }
 };
 
+export const applicationStatus = async (req: AccountRequest, res: Response) => {
+  try {
+    const jobId = req.params.id;
+    if (!req.account?.id) return res.status(401).json({ code: "error", message: "Vui lòng đăng nhập ứng viên" });
+    if (typeof jobId !== "string" || !/^[a-f0-9]{24}$/i.test(jobId)) {
+      return res.status(400).json({ code: "error", message: "ID công việc không hợp lệ" });
+    }
+    if (!await isApplicationIndexReadyForPair(req.account.id, jobId.toLowerCase())) {
+      return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
+    }
+    const existing = await CV.findOne({ userId: req.account.id, jobId: jobId.toLowerCase(), isActive: true }).select("_id");
+    return res.json({ code: "success", applied: Boolean(existing), applicationId: existing?.id || null });
+  } catch {
+    return res.status(503).json({ code: "error", message: "Không thể kiểm tra đơn ứng tuyển" });
+  }
+};
+
 export const applyPost = async (req: AccountRequest, res: Response) => {
   try {
     if (!req.account?.id) {
@@ -88,10 +107,20 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       return;
     }
 
+    if (!await isApplicationIndexReadyForPair(req.account.id, job.id)) {
+      return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
+    }
+    const filter = { userId: req.account.id, jobId: job.id, isActive: true };
+    const existing = await CV.findOne(filter).select("_id");
+    if (existing) {
+      return res.status(409).json({ code: "error", message: "Bạn đã ứng tuyển công việc này", applicationId: existing.id });
+    }
+
     const newRecord = new CV({
       userId: req.account.id,
       jobId: job.id,
       companyId: job.companyId,
+      isActive: true,
       fullName: req.account.fullName,
       email: req.account.email,
       phone: req.body.phone,
@@ -102,8 +131,14 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
     res.json({
       code: "success",
       message: "Đã nộp cv thành công",
+      applicationId: newRecord.id,
     });
   } catch (error) {
+    if (isApplicationDuplicateError(error)) {
+      const existing = await CV.findOne({ userId: req.account?.id, jobId: req.body.jobId.toLowerCase(), isActive: true })
+        .select("_id").catch(() => null);
+      return res.status(409).json({ code: "error", message: "Bạn đã ứng tuyển công việc này", applicationId: existing?.id || null });
+    }
     console.log(error);
     res.json({
       code: "error",

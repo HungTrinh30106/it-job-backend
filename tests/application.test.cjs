@@ -12,6 +12,7 @@ const user = require("../controllers/user.controller");
 const validate = require("../validates/job.validate");
 const { getUserApplicationFilter, getCompanyApplicationFilter } = require("../helpers/application-owner.helper");
 const jobRoute = require("../routes/job.route").default;
+const applicationIndex = require("../helpers/application-index.helper");
 
 const jobId = "65abc1234567890123456789";
 const userId = "65def1234567890123456789";
@@ -23,6 +24,8 @@ function response() {
 }
 
 test("Nộp đơn lấy danh tính và doanh nghiệp từ máy chủ", async (t) => {
+  t.mock.method(applicationIndex, "isApplicationIndexReadyForPair", async () => true);
+  t.mock.method(CV, "findOne", () => ({ select: async () => null }));
   t.mock.method(Jobs, "findOne", async () => ({ id: jobId, companyId, applicationDeadline: null }));
   let saved;
   t.mock.method(CV.prototype, "save", async function () { saved = this; return this; });
@@ -39,6 +42,7 @@ test("Nộp đơn lấy danh tính và doanh nghiệp từ máy chủ", async (t
   assert.equal(saved.phone, "0912345678");
   assert.equal(saved.fileCV, "https://example.com/cv.pdf");
   assert.equal(saved.status, "initial");
+  assert.equal(saved.isActive, true);
 });
 
 test("Từ chối khi chưa đăng nhập hoặc không có file", async (t) => {
