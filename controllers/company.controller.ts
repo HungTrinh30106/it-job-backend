@@ -598,7 +598,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
         position: jobInfo.position,
         workingForm: jobInfo.workingForm,
         viewed: item.viewed,
-        status: item.status,
+        status: item.status ?? "initial",
         createdAt: moment(item.createdAt).format("HH:mm:ss - DD/MM/YYYY"),
       };
       dataFinal.push(itemFinal);
@@ -655,6 +655,8 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
     }
 
     const itemFinal = {
+      status: cv.status ?? "initial",
+      withdrawnAt: cv.withdrawnAt,
       fullName: cv.fullName,
       email: cv.email,
       phone: cv.phone,
@@ -683,44 +685,10 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
 };
 
 export const cvDelete = async (req: AccountRequest, res: Response) => {
-  try {
-    const id = req.params.id;
-    const companyId = req.account.id;
-
-    if (typeof id !== "string") {
-      return res.status(400).json({
-        code: "error",
-        message: "ID CV không hợp lệ!",
-      });
-    }
-
-    const cv = await findCVForCompany(id, companyId);
-    if (!cv) {
-      return res.status(404).json({
-        code: "error",
-        message: "Không tìm thấy CV!",
-      });
-    }
-
-    const result = await CV.deleteOne({ _id: cv._id });
-    if (result.deletedCount === 0) {
-      return res.status(404).json({
-        code: "error",
-        message: "Không tìm thấy CV!",
-      });
-    }
-
-    return res.json({
-      code: "success",
-      message: "Đã xóa CV!",
-    });
-  } catch (error) {
-    console.log(error);
-    res.json({
-      code: "error",
-      message: "Không lấy được dữ liệu!",
-    });
-  }
+  return res.status(405).json({
+    code: "error",
+    message: "Không thể xóa đơn ứng tuyển để giữ lịch sử",
+  });
 };
 
 export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
@@ -752,17 +720,20 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       });
     }
 
+    if (cv.status === "withdrawn") {
+      return res.status(409).json({ code: "error", message: "Đơn đã rút không thể đổi trạng thái" });
+    }
     if (cv.userId && cv.jobId && isActiveApplicationStatus(status) && !await isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
     const result = await CV.updateOne(
-      { _id: cv._id },
+      { _id: cv._id, status: { $ne: "withdrawn" } },
       { $set: { status, ...(cv.userId && cv.jobId ? { isActive: isActiveApplicationStatus(status) } : {}) } },
     );
     if (result.matchedCount === 0) {
-      return res.status(404).json({
+      return res.status(409).json({
         code: "error",
-        message: "Không tìm thấy CV!",
+        message: "Đơn đã thay đổi, vui lòng tải lại",
       });
     }
 

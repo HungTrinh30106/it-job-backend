@@ -165,7 +165,8 @@ export const cvList = async (req: AccountRequest, res: Response) => {
           salaryMax: jobInfo.salaryMax,
           position: jobInfo.position,
           workingForm: jobInfo.workingForm,
-          status: item.status,
+          status: item.status ?? "initial",
+          canWithdraw: item.userId === req.account.id && (item.status ?? "initial") === "initial",
           createdAt: moment(item.createdAt).format("HH:mm:ss - DD/MM/YYYY"),
         };
         dataFinal.push(itemFinal);
@@ -221,6 +222,9 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
         email: cv.email,
         phone: cv.phone,
         fileCV: cv.fileCV,
+        status: cv.status ?? "initial",
+        withdrawnAt: cv.withdrawnAt,
+        canWithdraw: cv.userId === req.account.id && (cv.status ?? "initial") === "initial",
         jobTitle: jobInfo.title,
         jobId: jobInfo.id,
         companyName: companyInfo.companyName,
@@ -245,31 +249,39 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
   }
 };
 
-export const cvDelete = async (req: AccountRequest, res: Response) => {
+export const withdrawApplication = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
-
-    const deletedCV = await CV.findOneAndDelete({
-      _id: id,
-      ...getUserApplicationFilter(req.account.id, req.account.email),
-    });
-
-    if (!deletedCV) {
+    if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
+      return res.status(400).json({ code: "error", message: "ID đơn không hợp lệ" });
+    }
+    // Chỉ ID đã xác thực mới cho phép rút, kể cả khi đơn cũ trùng email.
+    const application = await CV.findOneAndUpdate(
+      { _id: id, userId: req.account.id, status: { $in: ["initial", null] } },
+      { $set: { status: "withdrawn", isActive: false, withdrawnAt: new Date() } },
+      { new: true },
+    );
+    if (!application) {
+      const owned = await CV.findOne({ _id: id, userId: req.account.id }).select("_id");
+      if (owned) {
+        return res.status(409).json({ code: "error", message: "Chỉ có thể rút đơn đang chờ xét" });
+      }
       return res.status(404).json({
         code: "error",
-        message: "Không tìm thấy CV!",
+        message: "Không tìm thấy đơn ứng tuyển",
       });
     }
 
     return res.json({
       code: "success",
-      message: "Đã xóa CV! ",
+      message: "Đã rút đơn ứng tuyển",
+      status: application.status,
     });
   } catch (error) {
     console.log(error);
-    res.json({
+    res.status(500).json({
       code: "error",
-      message: "Đã có lỗi xảy ra",
+      message: "Không thể rút đơn ứng tuyển",
     });
   }
 };

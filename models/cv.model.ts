@@ -8,6 +8,7 @@ const schema = new mongoose.Schema(
     fullName: String,
     jobId: String,
     isActive: { type: Boolean, default: true },
+    withdrawnAt: Date,
     email: String,
     phone: String,
     fileCV: String,

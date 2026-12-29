@@ -27,3 +27,11 @@ và tạo chỉ mục duy nhất. Sau đó chạy `yarn build` rồi khởi đ�
 Đơn cũ thiếu ID ứng viên được giữ nguyên. Khi đổi môi trường hoặc cơ sở dữ liệu,
 chạy lại bước kiểm tra và chuẩn bị. API sẽ tạm từ chối ứng tuyển nếu chưa có
 chỉ mục hoặc phát hiện đơn của cặp ID chưa được chuẩn bị.
+
+## Rút đơn ứng tuyển
+
+Ứng viên đăng nhập gọi `PATCH /user/cv/withdraw/{id}` để rút đơn đang chờ xét.
+Đơn được giữ với trạng thái `withdrawn` và thời điểm rút. Chỉ đơn có ID
+ứng viên đã xác thực mới được rút. Sau khi rút, ứng viên có thể nộp lại nếu
+tin vẫn nhận đơn. Đường dẫn DELETE cũ của ứng viên cũng thực hiện thao tác rút.
+Doanh nghiệp không thể xóa hoặc đổi trạng thái đơn đã rút.
