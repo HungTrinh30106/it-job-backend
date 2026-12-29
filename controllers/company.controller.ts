@@ -661,6 +661,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
       email: cv.email,
       phone: cv.phone,
       fileCV: cv.fileCV,
+      coverLetter: cv.coverLetter ?? "",
       jobTitle: jobInfo.title,
       salaryMin: jobInfo.salaryMin,
       salaryMax: jobInfo.salaryMax,

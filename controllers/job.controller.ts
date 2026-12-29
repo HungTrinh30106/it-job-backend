@@ -125,6 +125,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       email: req.account.email,
       phone: req.body.phone,
       fileCV: req.file.path,
+      coverLetter: req.body.coverLetter?.trim() ?? "",
     });
     await newRecord.save();
 

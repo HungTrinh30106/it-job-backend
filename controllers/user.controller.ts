@@ -222,6 +222,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
         email: cv.email,
         phone: cv.phone,
         fileCV: cv.fileCV,
+        coverLetter: cv.coverLetter ?? "",
         status: cv.status ?? "initial",
         withdrawnAt: cv.withdrawnAt,
         canWithdraw: cv.userId === req.account.id && (cv.status ?? "initial") === "initial",
