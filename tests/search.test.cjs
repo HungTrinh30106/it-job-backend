@@ -37,7 +37,7 @@ test("search without query returns the first page of jobs", async (t) => {
   const calls = setup(t, [{ _id: "job", companyId: "company", title: "Developer" }], 3);
   const result = await request({});
   assert.deepEqual(calls.find, { $or: [{ status: "published" }, { status: { $exists: false } }] });
-  assert.deepEqual(calls.sort, { createdAt: "desc" });
+  assert.deepEqual(calls.sort, { createdAt: -1, _id: -1 });
   assert.equal(result.jobs[0].title, "Developer");
   assert.deepEqual(result.pagination, { totalPage: 2, totalRecord: 3, currentPage: 1, skip: 0 });
 });
