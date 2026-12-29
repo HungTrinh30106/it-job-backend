@@ -8,7 +8,7 @@ const validId = { $type: "string", $regex: /^[a-f0-9]{24}$/ };
 const identified = { userId: { $exists: true, $ne: null } };
 const validIdentity = { userId: validId, jobId: validId };
 const invalidIdentity = { ...identified, $nor: [validIdentity] };
-const invalidStatus = { ...validIdentity, status: { $exists: true, $nin: [null, "initial", "approved", "rejected"] } };
+const invalidStatus = { ...validIdentity, status: { $exists: true, $nin: [null, "initial", "approved", "rejected", "withdrawn"] } };
 const activeStatus = { ...validIdentity, status: { $in: [null, "initial", "approved"] } };
 
 async function inspect(collection) {

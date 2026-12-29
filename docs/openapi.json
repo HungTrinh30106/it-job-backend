@@ -649,12 +649,33 @@
         }
       }
     },
+    "/user/cv/withdraw/{id}": {
+      "patch": {
+        "tags": ["User"],
+        "summary": "Rút đơn ứng tuyển",
+        "description": "Chỉ chủ đơn có ID đã xác thực được rút đơn đang chờ xét. Lịch sử được giữ lại và ứng viên có thể nộp lại.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "security": [{ "sessionCookie": [] }],
+        "responses": {
+          "200": { "description": "Đã rút đơn." },
+          "400": { "description": "ID không hợp lệ." },
+          "401": { "description": "Chưa đăng nhập." },
+          "404": { "description": "Không tìm thấy đơn của ứng viên." },
+          "409": { "description": "Đơn không còn ở trạng thái chờ xét." },
+          "500": { "description": "Không thể rút đơn." }
+        }
+      }
+    },
     "/user/cv/delete/{id}": {
       "delete": {
         "tags": [
           "User"
         ],
-        "summary": "Xóa hồ sơ ứng tuyển",
+        "summary": "Rút đơn qua đường dẫn cũ",
+        "deprecated": true,
+        "description": "Dùng PATCH /user/cv/withdraw/{id}. Đường dẫn cũ cũng chỉ rút đơn đang chờ xét.",
         "parameters": [
           {
             "name": "id",
@@ -1000,7 +1021,9 @@
         "tags": [
           "Company"
         ],
-        "summary": "Xóa hồ sơ ứng tuyển",
+        "summary": "Đường dẫn xóa đơn đã ngừng hỗ trợ",
+        "deprecated": true,
+        "description": "Đơn ứng tuyển được giữ để lưu lịch sử. API trả 405.",
         "parameters": [
           {
             "name": "id",
@@ -1018,8 +1041,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Kết quả xử lý. Kiểm tra trường code để biết thành công hay lỗi.",
+          "405": {
+            "description": "Không hỗ trợ xóa đơn ứng tuyển.",
             "content": {
               "application/json": {
                 "schema": {

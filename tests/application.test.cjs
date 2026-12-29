@@ -89,11 +89,13 @@ test("Doanh nghiệp khác không được xem, xóa hoặc đổi trạng thái
   }
 });
 
-test("Xóa đơn của ứng viên luôn kèm điều kiện sở hữu", async (t) => {
+test("Rút đơn của ứng viên luôn kèm ID sở hữu và trạng thái chờ", async (t) => {
   let filter;
-  t.mock.method(CV, "findOneAndDelete", async (value) => { filter = value; return null; });
-  await user.cvDelete({ params: { id: jobId }, account: { id: userId, email: "an@example.com" } }, response());
-  assert.deepEqual(filter, { _id: jobId, ...getUserApplicationFilter(userId, "an@example.com") });
+  t.mock.method(CV, "findOneAndUpdate", async (value) => { filter = value; return { status: "withdrawn" }; });
+  const res = response();
+  await user.withdrawApplication({ params: { id: jobId }, account: { id: userId, email: "an@example.com" } }, res);
+  assert.deepEqual(filter, { _id: jobId, userId, status: { $in: ["initial", null] } });
+  assert.equal(res.body.status, "withdrawn");
 });
 
 test("Route yêu cầu đăng nhập trước khi tải file lên", async (t) => {

@@ -41,6 +41,8 @@ router.get("/cv/list", verifyTokenUser, userController.cvList);
 
 router.get("/cv/detail/:id", verifyTokenUser, userController.cvDetail);
 
-router.delete("/cv/delete/:id", verifyTokenUser, userController.cvDelete);
+router.patch("/cv/withdraw/:id", verifyTokenUser, userController.withdrawApplication);
+// Giữ đường dẫn cũ cho phiên bản frontend trước, thao tác chỉ rút đơn.
+router.delete("/cv/delete/:id", verifyTokenUser, userController.withdrawApplication);
 
 export default router;
