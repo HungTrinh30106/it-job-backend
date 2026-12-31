@@ -690,7 +690,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/ApplicationDetailResponse"
                 }
               }
             }
@@ -1011,7 +1011,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/ApplicationListResponse"
                 }
               }
             }
@@ -1057,7 +1057,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/ApplicationDetailResponse"
                 }
               }
             }
@@ -1584,7 +1584,7 @@
           "Company"
         ],
         "summary": "Cập nhật trạng thái CV",
-        "description": "Đơn chờ xét và đã duyệt còn hiệu lực. Mở lại đơn đã từ chối có thể trả 409 nếu ứng viên đã có đơn mới.",
+        "description": "Chuyển lần lượt từ initial, approved, technical_interview, hr_interview, offer đến hired. Có thể từ chối ở mỗi vòng đang xét. Đơn rejected có thể mở lại về initial nếu không trùng đơn còn hiệu lực. hired và withdrawn không thể chuyển tiếp.",
         "parameters": [
           {
             "name": "id",
@@ -1608,6 +1608,10 @@
                     "enum": [
                       "initial",
                       "approved",
+                      "technical_interview",
+                      "hr_interview",
+                      "offer",
+                      "hired",
                       "rejected"
                     ]
                   }
@@ -1635,6 +1639,8 @@
               }
             }
           },
+          "409": { "description": "Chuyển vòng không hợp lệ, đơn đã thay đổi hoặc đã có đơn còn hiệu lực." },
+          "503": { "description": "Chỉ mục ứng tuyển chưa sẵn sàng." },
           "400": {
             "description": "Dữ liệu không hợp lệ",
             "content": {
@@ -2398,6 +2404,40 @@
           "unread": { "type": "integer" },
           "pagination": { "$ref": "#/components/schemas/Pagination" }
         }
+      },
+      "ApplicationStatus": {
+        "type": "string",
+        "enum": ["initial", "approved", "technical_interview", "hr_interview", "offer", "hired", "rejected", "withdrawn"]
+      },
+      "ApplicationStatusHistory": {
+        "type": "object",
+        "properties": {
+          "fromStatus": { "type": "string", "nullable": true, "enum": [null, "initial", "approved", "technical_interview", "hr_interview", "offer", "hired", "rejected", "withdrawn"] },
+          "toStatus": { "$ref": "#/components/schemas/ApplicationStatus" },
+          "actorId": { "type": "string" },
+          "actorRole": { "type": "string", "enum": ["user", "company"] },
+          "changedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ApplicationReview": {
+        "type": "object",
+        "properties": {
+          "status": { "$ref": "#/components/schemas/ApplicationStatus" },
+          "statusHistory": { "type": "array", "items": { "$ref": "#/components/schemas/ApplicationStatusHistory" }, "description": "Các mốc đã ghi nhận. Đơn cũ có thể chưa có lịch sử." },
+          "allowedNextStatuses": { "type": "array", "items": { "$ref": "#/components/schemas/ApplicationStatus" }, "description": "Các trạng thái doanh nghiệp được phép chuyển tiếp." }
+        }
+      },
+      "ApplicationListResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          { "type": "object", "properties": { "cvList": { "type": "array", "items": { "$ref": "#/components/schemas/ApplicationReview" } } } }
+        ]
+      },
+      "ApplicationDetailResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiResponse" },
+          { "type": "object", "properties": { "cvDetail": { "$ref": "#/components/schemas/ApplicationReview" } } }
+        ]
       },
       "ApiResponse": {
         "type": "object",

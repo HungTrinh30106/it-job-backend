@@ -130,6 +130,8 @@ const applyPost = async (req: AccountRequest, res: Response) => {
       jobId: job.id,
       companyId: job.companyId,
       isActive: true,
+      status: "initial",
+      statusHistory: [applicationStatusHelper.makeApplicationStatusHistory(null, "initial", req.account.id, "user")],
       fullName: req.account.fullName,
       email: req.account.email,
       phone: req.body.phone,

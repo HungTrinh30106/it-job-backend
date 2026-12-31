@@ -4,14 +4,14 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
 require("ts-node/register");
-const { applicationIndexName, applicationIndexKeys, applicationIndexFilter } = require("../helpers/application-status.helper");
+const { applicationIndexName, applicationIndexKeys, applicationIndexFilter, applicationStatuses, activeApplicationStatuses } = require("../helpers/application-status.helper");
 
 const validId = { $type: "string", $regex: /^[a-f0-9]{24}$/ };
 const identified = { userId: { $exists: true, $ne: null } };
 const validIdentity = { userId: validId, jobId: validId };
 const invalidIdentity = { ...identified, $nor: [validIdentity] };
-const invalidStatus = { ...validIdentity, status: { $exists: true, $nin: [null, "initial", "approved", "rejected", "withdrawn"] } };
-const activeStatus = { ...validIdentity, status: { $in: [null, "initial", "approved"] } };
+const invalidStatus = { ...validIdentity, status: { $exists: true, $nin: [null, ...applicationStatuses] } };
+const activeStatus = { ...validIdentity, status: { $in: [null, ...activeApplicationStatuses] } };
 
 // Kiểm tra dữ liệu hiện có trước khi chuẩn bị chỉ mục
 async function inspect(collection) {
@@ -39,7 +39,7 @@ async function prepare(collection, apply = false) {
 
   // Chỉ bổ sung cờ cho đơn có hai ID hợp lệ, giữ nguyên đơn cũ chưa xác minh.
   const updated = await collection.updateMany(validIdentity, [
-    { $set: { isActive: { $in: [{ $ifNull: ["$status", "initial"] }, ["initial", "approved"]] } } },
+    { $set: { isActive: { $in: [{ $ifNull: ["$status", "initial"] }, activeApplicationStatuses] } } },
   ]);
   // Kiểm tra lại trước khi tạo chỉ mục. Khi triển khai cần dừng ghi từ bản cũ.
   const checked = await inspect(collection);

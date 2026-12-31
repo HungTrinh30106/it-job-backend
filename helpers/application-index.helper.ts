@@ -25,7 +25,7 @@ const isApplicationIndexReadyForPair = async (userId: string, jobId: string): Pr
     userId, jobId,
     $expr: { $ne: [
       { $ifNull: ["$isActive", null] },
-      { $in: [{ $ifNull: ["$status", "initial"] }, ["initial", "approved"]] },
+      { $in: [{ $ifNull: ["$status", "initial"] }, applicationStatusHelper.activeApplicationStatuses] },
     ] },
   }, { projection: { _id: 1 } });
   return !unprepared;

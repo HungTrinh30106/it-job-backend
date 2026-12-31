@@ -29,6 +29,9 @@ test("Rút đơn chờ xét bằng ID chủ đơn và giữ lịch sử", async 
   assert.equal(update.$set.status, "withdrawn");
   assert.equal(update.$set.isActive, false);
   assert.ok(update.$set.withdrawnAt instanceof Date);
+  assert.equal(update.$push.statusHistory.fromStatus, "initial");
+  assert.equal(update.$push.statusHistory.toStatus, "withdrawn");
+  assert.equal(update.$push.statusHistory.actorId, userId);
   assert.equal(update.$push.notifications.recipientId, companyId);
   assert.equal(update.$push.notifications.type, "application_withdrawn");
   assert.deepEqual(options, { new: true });

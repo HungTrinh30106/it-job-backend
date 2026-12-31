@@ -12,6 +12,7 @@ import moment = require("moment");
 import paginationHelper = require("../helpers/pagination.helper");
 import applicationOwnerHelper = require("../helpers/application-owner.helper");
 import applicationNotificationHelper = require("../helpers/application-notification.helper");
+import applicationStatusHelper = require("../helpers/application-status.helper");
 
 // Đăng ký tài khoản và băm mật khẩu
 const registerPost = async (req: Request, res: Response) => {
@@ -232,6 +233,7 @@ const cvDetail = async (req: AccountRequest, res: Response) => {
         fileCV: cv.fileCV,
         coverLetter: cv.coverLetter ?? "",
         status: cv.status ?? "initial",
+        statusHistory: cv.statusHistory ?? [],
         withdrawnAt: cv.withdrawnAt,
         canWithdraw: cv.userId === req.account.id && (cv.status ?? "initial") === "initial",
         jobTitle: jobInfo.title,
@@ -274,14 +276,17 @@ const withdrawApplication = async (req: AccountRequest, res: Response) => {
     const companyId = owned.companyId || (owned.jobId
       ? (await Jobs.findOne({ _id: owned.jobId }).select("companyId"))?.companyId
       : undefined);
-    // Rút đơn và ghi thông báo trong cùng một lần cập nhật.
+    // Rút đơn, ghi lịch sử và thông báo trong cùng một lần cập nhật.
     const application = await CV.findOneAndUpdate(
       { _id: id, userId: req.account.id, status: { $in: ["initial", null] } },
       {
         $set: { status: "withdrawn", isActive: false, withdrawnAt: new Date() },
-        ...(companyId ? { $push: {
-          notifications: applicationNotificationHelper.makeApplicationNotification(companyId, "company", "application_withdrawn"),
-        } } : {}),
+        $push: {
+          statusHistory: applicationStatusHelper.makeApplicationStatusHistory("initial", "withdrawn", req.account.id, "user"),
+          ...(companyId ? {
+            notifications: applicationNotificationHelper.makeApplicationNotification(companyId, "company", "application_withdrawn"),
+          } : {}),
+        },
       },
       { new: true },
     );
