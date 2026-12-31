@@ -17,6 +17,15 @@ const notificationSchema = new mongoose.Schema({
   readAt: { type: Date, default: null },
 });
 
+// Mỗi mốc được ghi khi đơn thực sự đổi trạng thái.
+const statusHistorySchema = new mongoose.Schema({
+  fromStatus: { type: String, default: null, enum: [...applicationStatusHelper.applicationStatuses, null] },
+  toStatus: { type: String, required: true, enum: applicationStatusHelper.applicationStatuses },
+  actorId: { type: String, required: true },
+  actorRole: { type: String, required: true, enum: ["user", "company"] },
+  changedAt: { type: Date, default: Date.now, required: true },
+}, { _id: false });
+
 const schema = new mongoose.Schema(
   {
     userId: { type: String, index: true },
@@ -30,12 +39,14 @@ const schema = new mongoose.Schema(
     fileCV: String,
     coverLetter: { type: String, trim: true, default: "", maxlength: 2000 },
     notifications: { type: [notificationSchema], default: [] },
+    statusHistory: { type: [statusHistorySchema], default: [] },
     viewed: {
       type: Boolean,
       default: false,
     },
     status: {
       type: String,
+      enum: applicationStatusHelper.applicationStatuses,
       default: "initial",
     },
   },

@@ -617,6 +617,7 @@ const cvList = async (req: AccountRequest, res: Response) => {
         workingForm: jobInfo.workingForm,
         viewed: item.viewed,
         status: item.status ?? "initial",
+        allowedNextStatuses: applicationStatusHelper.getNextApplicationStatuses(item.status ?? "initial"),
         createdAt: moment(item.createdAt).format("HH:mm:ss - DD/MM/YYYY"),
       };
       dataFinal.push(itemFinal);
@@ -675,6 +676,8 @@ const cvDetail = async (req: AccountRequest, res: Response) => {
 
     const itemFinal = {
       status: cv.status ?? "initial",
+      statusHistory: cv.statusHistory ?? [],
+      allowedNextStatuses: applicationStatusHelper.getNextApplicationStatuses(cv.status ?? "initial"),
       withdrawnAt: cv.withdrawnAt,
       fullName: cv.fullName,
       email: cv.email,
@@ -717,10 +720,9 @@ const changeStatusPatch = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
     const companyId = req.account.id;
-    const allowedStatuses = ["initial", "approved", "rejected"];
     const status = req.body.status;
 
-    if (typeof status !== "string" || !allowedStatuses.includes(status)) {
+    if (!applicationStatusHelper.isApplicationStatus(status) || status === "withdrawn") {
       return res.status(400).json({
         code: "error",
         message: "Trạng thái CV không hợp lệ!",
@@ -751,17 +753,24 @@ const changeStatusPatch = async (req: AccountRequest, res: Response) => {
     if (previousStatus === status) {
       return res.json({ code: "success", message: "Trạng thái đã được cập nhật" });
     }
+    if (!applicationStatusHelper.isApplicationStatus(previousStatus) ||
+        !applicationStatusHelper.canChangeApplicationStatus(previousStatus, status)) {
+      return res.status(409).json({ code: "error", message: "Không thể chuyển sang vòng xét tuyển này" });
+    }
     if (cv.userId && cv.jobId && applicationStatusHelper.isActiveApplicationStatus(status) && !await applicationIndexHelper.isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
-    // Đổi trạng thái và thêm thông báo trong cùng một lần cập nhật.
+    // Ghi trạng thái, lịch sử và thông báo cùng một lần để tránh thiếu mốc.
     const result = await CV.updateOne(
       { _id: cv._id, status: previousStatus === "initial" ? { $in: ["initial", null] } : previousStatus },
       {
         $set: { status, ...(cv.userId && cv.jobId ? { isActive: applicationStatusHelper.isActiveApplicationStatus(status) } : {}) },
-        ...(cv.userId ? { $push: {
-          notifications: applicationNotificationHelper.makeApplicationNotification(cv.userId, "user", "application_status_changed", status, job.title),
-        } } : {}),
+        $push: {
+          statusHistory: applicationStatusHelper.makeApplicationStatusHistory(previousStatus, status, companyId, "company"),
+          ...(cv.userId ? {
+            notifications: applicationNotificationHelper.makeApplicationNotification(cv.userId, "user", "application_status_changed", status, job.title),
+          } : {}),
+        },
       },
     );
     if (result.matchedCount === 0) {
