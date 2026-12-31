@@ -4,8 +4,13 @@ import * as companyValidate from "../validates/company.validate";
 import multer from "multer";
 import { storage } from "../helpers/cloudinary.helper";
 import { verifyTokenCompany } from "../middlewares/auth.middleware";
+import { listNotifications, readNotification, unreadCount } from "../controllers/notification.controller";
 
 const router = Router();
+
+router.get("/notifications", verifyTokenCompany, listNotifications("company"));
+router.get("/notifications/unread-count", verifyTokenCompany, unreadCount("company"));
+router.patch("/notifications/:id/read", verifyTokenCompany, readNotification("company"));
 
 const upload = multer({ storage: storage });
 

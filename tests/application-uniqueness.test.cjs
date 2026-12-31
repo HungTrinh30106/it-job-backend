@@ -65,19 +65,22 @@ test("Hai yêu cầu đồng thời bị chặn bằng lỗi khóa trùng của 
 });
 
 test("Từ chối giải phóng đơn, mở lại không được tạo trùng", async (t) => {
-  t.mock.method(CV, "findById", async () => ({ _id: applicationId, userId, jobId, companyId }));
+  let currentStatus = "initial";
+  t.mock.method(CV, "findById", async () => ({ _id: applicationId, userId, jobId, companyId, status: currentStatus }));
   t.mock.method(Jobs, "findOne", async () => ({ id: jobId }));
   t.mock.method(index, "isApplicationIndexReadyForPair", async () => true);
   const updates = [];
   t.mock.method(CV, "updateOne", async (_filter, update) => {
     updates.push(update);
     if (update.$set.isActive) throw { code: 11000, keyPattern: { userId  : 1, jobId: 1 } };
+    currentStatus = update.$set.status;
     return { matchedCount: 1 };
   });
   const req = { account: { id: companyId }, params: { id: applicationId }, body: { status: "rejected" } };
   const rejected = response();
   await changeStatusPatch(req, rejected);
-  assert.deepEqual(updates[0], { $set: { status: "rejected", isActive: false } });
+  assert.deepEqual(updates[0].$set, { status: "rejected", isActive: false });
+  assert.equal(updates[0].$push.notifications.recipientId, userId);
   req.body.status = "initial";
   const reopened = response();
   await changeStatusPatch(req, reopened);

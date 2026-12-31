@@ -43,6 +43,9 @@ test("Nộp đơn lấy danh tính và doanh nghiệp từ máy chủ", async (t
   assert.equal(saved.fileCV, "https://example.com/cv.pdf");
   assert.equal(saved.status, "initial");
   assert.equal(saved.isActive, true);
+  assert.equal(saved.notifications[0].recipientId, companyId);
+  assert.equal(saved.notifications[0].recipientRole, "company");
+  assert.equal(saved.notifications[0].type, "application_received");
 });
 
 test("Từ chối khi chưa đăng nhập hoặc không có file", async (t) => {
@@ -91,6 +94,7 @@ test("Doanh nghiệp khác không được xem, xóa hoặc đổi trạng thái
 
 test("Rút đơn của ứng viên luôn kèm ID sở hữu và trạng thái chờ", async (t) => {
   let filter;
+  t.mock.method(CV, "findOne", () => ({ select: async () => ({ companyId, status: "initial" }) }));
   t.mock.method(CV, "findOneAndUpdate", async (value) => { filter = value; return { status: "withdrawn" }; });
   const res = response();
   await user.withdrawApplication({ params: { id: jobId }, account: { id: userId, email: "an@example.com" } }, res);

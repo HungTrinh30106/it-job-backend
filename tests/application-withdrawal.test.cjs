@@ -17,6 +17,7 @@ const response = () => ({ statusCode: 200, status(n) { this.statusCode = n; retu
 
 test("Rút đơn chờ xét bằng ID chủ đơn và giữ lịch sử", async (t) => {
   let filter, update, options;
+  t.mock.method(CV, "findOne", () => ({ select: async () => ({ companyId, status: "initial" }) }));
   t.mock.method(CV, "findOneAndUpdate", async (f, u, o) => {
     filter = f; update = u; options = o; return { status: "withdrawn" };
   });
@@ -26,15 +27,16 @@ test("Rút đơn chờ xét bằng ID chủ đơn và giữ lịch sử", async 
   assert.equal(update.$set.status, "withdrawn");
   assert.equal(update.$set.isActive, false);
   assert.ok(update.$set.withdrawnAt instanceof Date);
+  assert.equal(update.$push.notifications.recipientId, companyId);
+  assert.equal(update.$push.notifications.type, "application_withdrawn");
   assert.deepEqual(options, { new: true });
   assert.equal(res.body.status, "withdrawn");
   assert.equal(isActiveApplicationStatus("withdrawn"), false);
 });
 
 test("Không rút đơn đã xử lý hoặc đơn của người khác", async (t) => {
-  t.mock.method(CV, "findOneAndUpdate", async () => null);
   let owned = true, filter;
-  t.mock.method(CV, "findOne", (f) => { filter = f; return { select: async () => owned ? { _id: id } : null }; });
+  t.mock.method(CV, "findOne", (f) => { filter = f; return { select: async () => owned ? { _id: id, status: "approved" } : null }; });
   const conflict = response();
   await user.withdrawApplication(request(), conflict);
   assert.equal(conflict.statusCode, 409);
@@ -65,7 +67,7 @@ test("Khi rút cùng lúc với HR, cập nhật của HR có điều kiện ch�
   t.mock.method(CV, "updateOne", async (f) => { filter = f; return { matchedCount: 0 }; });
   const res = response();
   await company.changeStatusPatch({ params: { id }, account: { id: companyId }, body: { status: "approved" } }, res);
-  assert.deepEqual(filter, { _id: id, status: { $ne: "withdrawn" } });
+  assert.deepEqual(filter, { _id: id, status: { $in: ["initial", null] } });
   assert.equal(res.statusCode, 409);
 });
 

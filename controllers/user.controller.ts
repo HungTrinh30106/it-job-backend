@@ -9,6 +9,7 @@ import Jobs from "../models/jobs.model";
 import moment from "moment";
 import { getPagination } from "../helpers/pagination.helper";
 import { getUserApplicationFilter } from "../helpers/application-owner.helper";
+import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
 export const registerPost = async (req: Request, res: Response) => {
   try {
@@ -257,20 +258,26 @@ export const withdrawApplication = async (req: AccountRequest, res: Response) =>
       return res.status(400).json({ code: "error", message: "ID đơn không hợp lệ" });
     }
     // Chỉ ID đã xác thực mới cho phép rút, kể cả khi đơn cũ trùng email.
+    const owned = await CV.findOne({ _id: id, userId: req.account.id }).select("companyId jobId status");
+    if (!owned) return res.status(404).json({ code: "error", message: "Không tìm thấy đơn ứng tuyển" });
+    if ((owned.status ?? "initial") !== "initial") {
+      return res.status(409).json({ code: "error", message: "Chỉ có thể rút đơn đang chờ xét" });
+    }
+    const companyId = owned.companyId || (owned.jobId
+      ? (await Jobs.findOne({ _id: owned.jobId }).select("companyId"))?.companyId
+      : undefined);
     const application = await CV.findOneAndUpdate(
       { _id: id, userId: req.account.id, status: { $in: ["initial", null] } },
-      { $set: { status: "withdrawn", isActive: false, withdrawnAt: new Date() } },
+      {
+        $set: { status: "withdrawn", isActive: false, withdrawnAt: new Date() },
+        ...(companyId ? { $push: {
+          notifications: makeApplicationNotification(companyId, "company", "application_withdrawn"),
+        } } : {}),
+      },
       { new: true },
     );
     if (!application) {
-      const owned = await CV.findOne({ _id: id, userId: req.account.id }).select("_id");
-      if (owned) {
-        return res.status(409).json({ code: "error", message: "Chỉ có thể rút đơn đang chờ xét" });
-      }
-      return res.status(404).json({
-        code: "error",
-        message: "Không tìm thấy đơn ứng tuyển",
-      });
+      return res.status(409).json({ code: "error", message: "Đơn đã thay đổi, vui lòng tải lại" });
     }
 
     return res.json({
