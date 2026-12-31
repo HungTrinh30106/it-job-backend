@@ -1600,6 +1600,7 @@
           "User"
         ],
         "summary": "Danh sách việc đã lưu",
+        "description": "Chỉ trả và đếm tin còn xuất bản. Tin đã xóa, tạm dừng hoặc đóng được bỏ qua trước khi phân trang.",
         "parameters": [
           {
             "name": "page",

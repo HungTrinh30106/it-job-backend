@@ -36,6 +36,12 @@ chỉ mục hoặc phát hiện đơn của cặp ID chưa được chuẩn bị
 tin vẫn nhận đơn. Đường dẫn DELETE cũ của ứng viên cũng thực hiện thao tác rút.
 Doanh nghiệp không thể xóa hoặc đổi trạng thái đơn đã rút.
 
+## Danh sách việc đã lưu
+
+`GET /user/saved-jobs` chỉ đếm và trả các tin còn xuất bản. Bản ghi lưu
+của tin đã xóa hoặc ngừng xuất bản được giữ lại, nhưng không xuất hiện trong
+danh sách. Nếu trang yêu cầu vượt quá trang cuối, API trả trang cuối hiện có.
+
 ## Thư ứng tuyển
 
 Khi gọi `POST /job/apply` bằng multipart, có thể gửi thêm `coverLetter`

@@ -1,4 +1,5 @@
 import { Response } from "express";
+import { Types, type PipelineStage } from "mongoose";
 import { AccountRequest } from "../interfaces/request.interface";
 import Jobs from "../models/jobs.model";
 import SavedJob from "../models/saved-job.model";
@@ -65,17 +66,34 @@ export const savedJobStatus = async (req: AccountRequest, res: Response) => {
 
 export const savedJobList = async (req: AccountRequest, res: Response) => {
   try {
-    const filter = { userId: req.account.id };
-    const totalRecord = await SavedJob.countDocuments(filter);
+    // Aggregation không tự đổi chuỗi ID thành ObjectId như find().
+    const userId = new Types.ObjectId(req.account.id);
+    const visible: PipelineStage[] = [
+      { $match: { userId } },
+      {
+        $lookup: {
+          from: Jobs.collection.name,
+          let: { jobId: "$jobId" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$_id", "$$jobId"] } } },
+            { $match: publicJobFilter() },
+          ],
+          as: "job",
+        },
+      },
+      { $unwind: "$job" },
+    ];
+    const counts = await SavedJob.aggregate<{ total: number }>([...visible, { $count: "total" }]);
+    const totalRecord = counts[0]?.total ?? 0;
     const { limitItems, pagination } = getPagination(req.query, totalRecord);
-    const records = await SavedJob.find(filter)
-      .sort({ createdAt: -1, _id: -1 })
-      .skip(pagination.skip)
-      .limit(limitItems)
-      .populate({ path: "jobId", match: publicJobFilter() })
-      .lean();
-    // Tin đã bị xóa có thể không còn khi populate.
-    const jobs = records.filter((record) => record.jobId != null);
+    const jobs = await SavedJob.aggregate([
+      visible[0],
+      { $sort: { createdAt: -1, _id: -1 } },
+      ...visible.slice(1),
+      { $skip: pagination.skip },
+      { $limit: limitItems },
+      { $project: { userId: 1, createdAt: 1, updatedAt: 1, jobId: "$job" } },
+    ]);
     return res.json({ code: "success", jobs, pagination });
   } catch {
     return failure(res);

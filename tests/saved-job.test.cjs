@@ -58,19 +58,33 @@ test("Bỏ lưu và kiểm tra trạng thái luôn giới hạn theo ứng viên
   assert.equal(status.body.saved, false);
 });
 
-test("Danh sách phân trang và bỏ qua tin đã bị xóa", async (t) => {
-  let filter;
-  t.mock.method(SavedJob, "countDocuments", async () => 2);
-  t.mock.method(SavedJob, "find", (value) => {
-    filter = value;
-    return {
-      sort() { return this; }, skip() { return this; }, limit() { return this; },
-      populate() { return this; },
-      async lean() { return [{ jobId: { _id: jobId } }, { jobId: null }]; },
-    };
+test("Danh sách chỉ đếm và phân trang tin còn xuất bản của đúng ứng viên", async (t) => {
+  const pipelines = [];
+  t.mock.method(SavedJob, "aggregate", async (pipeline) => {
+    pipelines.push(pipeline);
+    return pipelines.length === 1 ? [{ total: 1 }] : [{ jobId: { _id: jobId } }];
   });
   const result = await request(controller.savedJobList);
-  assert.deepEqual(filter, { userId });
+  assert.equal(pipelines[0][0].$match.userId.toString(), userId);
+  assert.deepEqual(pipelines[0][1].$lookup.pipeline[1], {
+    $match: { $or: [{ status: "published" }, { status: { $exists: false } }] },
+  });
+  assert.deepEqual(pipelines[0][2], { $unwind: "$job" });
+  assert.deepEqual(pipelines[0][3], { $count: "total" });
+  assert.deepEqual(pipelines[1][0], pipelines[0][0]);
+  assert.deepEqual(pipelines[1][1], { $sort: { createdAt: -1, _id: -1 } });
+  assert.deepEqual(pipelines[1].slice(2, 4), pipelines[0].slice(1, 3));
+  assert.deepEqual(pipelines[1].slice(4, 6), [{ $skip: 0 }, { $limit: 10 }]);
   assert.equal(result.body.jobs.length, 1);
-  assert.equal(result.body.pagination.totalRecord, 2);
+  assert.equal(result.body.pagination.totalRecord, 1);
+});
+
+test("Danh sách rỗng và trang vượt giới hạn vẫn có phân trang hợp lệ", async (t) => {
+  const pipelines = [];
+  t.mock.method(SavedJob, "aggregate", async (pipeline) => { pipelines.push(pipeline); return []; });
+  const res = { json(body) { this.body = body; return this; } };
+  await controller.savedJobList({ account: { id: userId }, query: { page: "99" } }, res);
+  assert.equal(res.body.pagination.totalRecord, 0);
+  assert.equal(res.body.pagination.currentPage, 1);
+  assert.deepEqual(pipelines[1].find((stage) => "$skip" in stage), { $skip: 0 });
 });
