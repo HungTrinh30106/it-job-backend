@@ -6,10 +6,15 @@ import { storage } from "../helpers/cloudinary.helper";
 import { verifyTokenUser } from "../middlewares/auth.middleware";
 import * as savedJobController from "../controllers/saved-job.controller";
 import * as followCompanyController from "../controllers/follow-company.controller";
+import { listNotifications, readNotification, unreadCount } from "../controllers/notification.controller";
 
 const router = Router();
 
 const upload = multer({ storage: storage });
+
+router.get("/notifications", verifyTokenUser, listNotifications("user"));
+router.get("/notifications/unread-count", verifyTokenUser, unreadCount("user"));
+router.patch("/notifications/:id/read", verifyTokenUser, readNotification("user"));
 
 router.get("/saved-jobs", verifyTokenUser, savedJobController.savedJobList);
 router.get("/saved-jobs/:id", verifyTokenUser, savedJobController.savedJobStatus);

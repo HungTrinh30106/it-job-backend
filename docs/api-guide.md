@@ -48,3 +48,20 @@ Khi gọi `POST /job/apply` bằng multipart, có thể gửi thêm `coverLetter
 dạng văn bản tối đa 2.000 ký tự. Khoảng trắng ở hai đầu được bỏ khi lưu.
 Thư được trả về trong chi tiết đơn của ứng viên và doanh nghiệp có quyền xem.
 Đơn cũ chưa có thư trả chuỗi rỗng.
+
+## Thông báo ứng tuyển
+
+Thông báo được lưu trong đơn ứng tuyển và chỉ tạo cho thao tác mới. Doanh
+nghiệp nhận thông báo khi có đơn mới hoặc khi ứng viên rút đơn. Ứng viên nhận
+thông báo khi doanh nghiệp đổi trạng thái. Đơn cũ thiếu ID ứng viên không thể
+gửi thông báo tới tài khoản chưa xác minh.
+
+Ứng viên dùng `GET /user/notifications`, doanh nghiệp dùng
+`GET /company/notifications`. Thêm `/unread-count` để đếm chưa đọc.
+Gọi `PATCH /user/notifications/{id}/read` hoặc đường dẫn tương ứng của
+doanh nghiệp để đánh dấu đã đọc. Mỗi API chỉ truy cập thông báo của tài khoản
+đã xác thực.
+
+Sau khi triển khai, có thể chạy `yarn notifications:prepare` để tạo chỉ mục
+tra cứu người nhận trong MongoDB. Lệnh tạo chỉ mục, không sửa đơn cũ.
+Ứng dụng vẫn hoạt động khi chưa tạo chỉ mục, nhưng truy vấn có thể chậm hơn.

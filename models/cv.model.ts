@@ -1,6 +1,20 @@
 import mongoose from "mongoose";
 import { applicationIndexFilter, applicationIndexKeys, applicationIndexName } from "../helpers/application-status.helper";
 
+const notificationSchema = new mongoose.Schema({
+  recipientId: { type: String, required: true },
+  recipientRole: { type: String, enum: ["user", "company"], required: true },
+  type: {
+    type: String,
+    enum: ["application_received", "application_status_changed", "application_withdrawn"],
+    required: true,
+  },
+  status: String,
+  jobTitle: String,
+  createdAt: { type: Date, default: Date.now },
+  readAt: { type: Date, default: null },
+});
+
 const schema = new mongoose.Schema(
   {
     userId: { type: String, index: true },
@@ -13,6 +27,7 @@ const schema = new mongoose.Schema(
     phone: String,
     fileCV: String,
     coverLetter: { type: String, trim: true, default: "", maxlength: 2000 },
+    notifications: { type: [notificationSchema], default: [] },
     viewed: {
       type: Boolean,
       default: false,
@@ -34,6 +49,10 @@ schema.index(applicationIndexKeys, {
   unique: true,
   partialFilterExpression: applicationIndexFilter,
 });
+schema.index(
+  { "notifications.recipientRole": 1, "notifications.recipientId": 1 },
+  { name: "application_notification_recipient" },
+);
 
 const CV = mongoose.model("CV", schema, "cvs");
 

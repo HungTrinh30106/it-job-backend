@@ -7,6 +7,7 @@ import { isDeadlineExpired } from "../helpers/job-limits.helper";
 import { AccountRequest } from "../interfaces/request.interface";
 import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
 import { isApplicationDuplicateError } from "../helpers/application-status.helper";
+import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
 export const detail = async (req: Request, res: Response) => {
   try {
@@ -99,6 +100,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
     if (isDeadlineExpired(job.applicationDeadline)) {
       return res.status(400).json({ code: "error", message: "Tin đã hết hạn ứng tuyển" });
     }
+    if (!job.companyId) return res.status(400).json({ code: "error", message: "Tin chưa có doanh nghiệp hợp lệ" });
     if (!req.file || !req.file.path) {
       res.json({
         code: "error",
@@ -126,6 +128,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       phone: req.body.phone,
       fileCV: req.file.path,
       coverLetter: req.body.coverLetter?.trim() ?? "",
+      notifications: [makeApplicationNotification(job.companyId, "company", "application_received", undefined, job.title)],
     });
     await newRecord.save();
 

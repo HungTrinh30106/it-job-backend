@@ -15,6 +15,7 @@ import { parseJobLimits, isDeadlineExpired } from "../helpers/job-limits.helper"
 import { getCompanyApplicationFilter } from "../helpers/application-owner.helper";
 import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
 import { isActiveApplicationStatus, isApplicationDuplicateError } from "../helpers/application-status.helper";
+import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
@@ -27,7 +28,7 @@ const findCVForCompany = async (cvId: string, companyId: string) => {
     companyId: companyId,
   });
 
-  return job ? cv : null;
+  return job ? { cv, job } : null;
 };
 
 export const registerPost = async (req: Request, res: Response) => {
@@ -713,23 +714,33 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       });
     }
 
-    const cv = await findCVForCompany(id, companyId);
-    if (!cv) {
+    const application = await findCVForCompany(id, companyId);
+    if (!application) {
       return res.status(404).json({
         code: "error",
         message: "Không tìm thấy CV!",
       });
     }
+    const { cv, job } = application;
 
     if (cv.status === "withdrawn") {
       return res.status(409).json({ code: "error", message: "Đơn đã rút không thể đổi trạng thái" });
+    }
+    const previousStatus = cv.status ?? "initial";
+    if (previousStatus === status) {
+      return res.json({ code: "success", message: "Trạng thái đã được cập nhật" });
     }
     if (cv.userId && cv.jobId && isActiveApplicationStatus(status) && !await isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
     const result = await CV.updateOne(
-      { _id: cv._id, status: { $ne: "withdrawn" } },
-      { $set: { status, ...(cv.userId && cv.jobId ? { isActive: isActiveApplicationStatus(status) } : {}) } },
+      { _id: cv._id, status: previousStatus === "initial" ? { $in: ["initial", null] } : previousStatus },
+      {
+        $set: { status, ...(cv.userId && cv.jobId ? { isActive: isActiveApplicationStatus(status) } : {}) },
+        ...(cv.userId ? { $push: {
+          notifications: makeApplicationNotification(cv.userId, "user", "application_status_changed", status, job.title),
+        } } : {}),
+      },
     );
     if (result.matchedCount === 0) {
       return res.status(409).json({

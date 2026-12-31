@@ -31,6 +31,60 @@
     }
   ],
   "paths": {
+    "/user/notifications": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Danh sách thông báo ứng viên",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }],
+        "responses": {
+          "200": { "description": "Danh sách và số chưa đọc", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationList" } } } },
+          "500": { "description": "Không tải được thông báo" }
+        }
+      }
+    },
+    "/company/notifications": {
+      "get": {
+        "tags": ["Company"],
+        "summary": "Danh sách thông báo doanh nghiệp",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1 } }],
+        "responses": {
+          "200": { "description": "Danh sách và số chưa đọc", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationList" } } } },
+          "500": { "description": "Không tải được thông báo" }
+        }
+      }
+    },
+    "/user/notifications/unread-count": {
+      "get": {
+        "tags": ["User"], "summary": "Đếm thông báo chưa đọc của ứng viên",
+        "security": [{ "sessionCookie": [] }],
+        "responses": { "200": { "description": "Số chưa đọc" }, "500": { "description": "Lỗi truy vấn" } }
+      }
+    },
+    "/company/notifications/unread-count": {
+      "get": {
+        "tags": ["Company"], "summary": "Đếm thông báo chưa đọc của doanh nghiệp",
+        "security": [{ "sessionCookie": [] }],
+        "responses": { "200": { "description": "Số chưa đọc" }, "500": { "description": "Lỗi truy vấn" } }
+      }
+    },
+    "/user/notifications/{id}/read": {
+      "patch": {
+        "tags": ["User"], "summary": "Đánh dấu thông báo ứng viên đã đọc",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Đã đọc" }, "400": { "description": "ID không hợp lệ" }, "404": { "description": "Không tìm thấy" }, "500": { "description": "Lỗi cập nhật" } }
+      }
+    },
+    "/company/notifications/{id}/read": {
+      "patch": {
+        "tags": ["Company"], "summary": "Đánh dấu thông báo doanh nghiệp đã đọc",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Đã đọc" }, "400": { "description": "ID không hợp lệ" }, "404": { "description": "Không tìm thấy" }, "500": { "description": "Lỗi cập nhật" } }
+      }
+    },
     "/search": {
       "get": {
         "tags": [
@@ -2324,6 +2378,27 @@
       }
     },
     "schemas": {
+      "ApplicationNotification": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "applicationId": { "type": "string" },
+          "type": { "type": "string", "enum": ["application_received", "application_status_changed", "application_withdrawn"] },
+          "status": { "type": "string" },
+          "jobTitle": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "readAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "NotificationList": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "notifications": { "type": "array", "items": { "$ref": "#/components/schemas/ApplicationNotification" } },
+          "unread": { "type": "integer" },
+          "pagination": { "$ref": "#/components/schemas/Pagination" }
+        }
+      },
       "ApiResponse": {
         "type": "object",
         "properties": {
