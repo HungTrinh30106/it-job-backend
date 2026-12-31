@@ -1,10 +1,11 @@
 // Định tuyến danh mục tỉnh thành
 
-import { Router } from "express";
-import * as cityController from "../controllers/city.controller";
+import expressModule = require("express");
+const { Router } = expressModule;
+import cityController = require("../controllers/city.controller");
 
 const router = Router();
 
 router.get("/list", cityController.list);
 
-export default router;
+export = router;

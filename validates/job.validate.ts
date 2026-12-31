@@ -1,7 +1,7 @@
 // Kiểm tra dữ liệu nộp đơn ứng tuyển
 
-import { NextFunction, Request, Response } from "express";
-import Joi from "joi";
+import type { NextFunction, Request, Response } from "express";
+import Joi = require("joi");
 
 const applicationSchema = Joi.object({
   jobId: Joi.string().hex().length(24).required().messages({
@@ -21,11 +21,16 @@ const applicationSchema = Joi.object({
 }).unknown(true);
 
 // Kiểm tra ID việc, số điện thoại và thư ứng tuyển
-export const applyPost = (req: Request, res: Response, next: NextFunction) => {
+const applyPost = (req: Request, res: Response, next: NextFunction) => {
   const { error, value } = applicationSchema.validate(req.body);
   if (error) {
     return res.status(400).json({ code: "error", message: error.details[0].message });
   }
   if (value.coverLetter !== undefined) req.body.coverLetter = value.coverLetter;
   next();
+};
+
+
+export = {
+  applyPost,
 };

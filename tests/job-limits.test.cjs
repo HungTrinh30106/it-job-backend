@@ -4,7 +4,7 @@ require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { parseJobLimits, isDeadlineExpired } = require("../helpers/job-limits.helper");
-const Jobs = require("../models/jobs.model").default;
+const Jobs = require("../models/jobs.model");
 const { applyPost } = require("../controllers/job.controller");
 const { editJobPatch } = require("../controllers/company.controller");
 

@@ -2,17 +2,17 @@
 
 import type { PipelineStage } from "mongoose";
 
-export type JobSearchSort = "newest" | "salary_desc";
+type JobSearchSort = "newest" | "salary_desc";
 
 // Kiểm tra kiểu sắp xếp được hỗ trợ
-export const parseJobSearchSort = (value: unknown): JobSearchSort | undefined => {
+const parseJobSearchSort = (value: unknown): JobSearchSort | undefined => {
   if (value === undefined || value === "newest") return "newest";
   if (value === "salary_desc") return value;
   return undefined;
 };
 
 // Tạo các bước tổng hợp để sắp xếp theo lương
-export const getSalarySortPipeline = (
+const getSalarySortPipeline = (
   filter: Record<string, unknown>,
   skip: number,
   limit: number,
@@ -33,3 +33,8 @@ export const getSalarySortPipeline = (
   { $skip: skip },
   { $limit: limit },
 ];
+
+export = {
+  parseJobSearchSort,
+  getSalarySortPipeline,
+};

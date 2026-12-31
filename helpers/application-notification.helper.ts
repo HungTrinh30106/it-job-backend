@@ -1,13 +1,9 @@
 // Tạo dữ liệu thông báo cho đơn ứng tuyển
 
-export type NotificationRole = "user" | "company";
-export type ApplicationNotificationType =
-  | "application_received"
-  | "application_status_changed"
-  | "application_withdrawn";
+import type { NotificationRole, ApplicationNotificationType } from "../interfaces/notification.interface";
 
 // Tạo thông báo với người nhận và thời điểm đọc ban đầu
-export const makeApplicationNotification = (
+const makeApplicationNotification = (
   recipientId: string,
   recipientRole: NotificationRole,
   type: ApplicationNotificationType,
@@ -22,3 +18,7 @@ export const makeApplicationNotification = (
   createdAt: new Date(),
   readAt: null,
 });
+
+export = {
+  makeApplicationNotification,
+};

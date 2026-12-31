@@ -1,30 +1,30 @@
 // Tìm kiếm và lọc việc làm
 
-import { Request, Response } from "express";
-import Jobs from "../models/jobs.model";
-import AccountCompany from "../models/account-company.model";
-import CityList from "../models/city-list.model";
-import { getPagination } from "../helpers/pagination.helper";
-import { publicJobFilter } from "../helpers/job-status.helper";
-import { isDeadlineExpired } from "../helpers/job-limits.helper";
-import { getJobSearchConditions, parseJobSearchFilters } from "../helpers/job-search-filter.helper";
-import { getSalarySortPipeline, parseJobSearchSort } from "../helpers/job-search-sort.helper";
+import type { Request, Response } from "express";
+import Jobs = require("../models/jobs.model");
+import AccountCompany = require("../models/account-company.model");
+import CityList = require("../models/city-list.model");
+import paginationHelper = require("../helpers/pagination.helper");
+import jobStatusHelper = require("../helpers/job-status.helper");
+import jobLimitsHelper = require("../helpers/job-limits.helper");
+import jobSearchFilterHelper = require("../helpers/job-search-filter.helper");
+import jobSearchSortHelper = require("../helpers/job-search-sort.helper");
 
 // Tìm việc theo bộ lọc, sắp xếp và phân trang
-export const search = async (req: Request, res: Response) => {
+const search = async (req: Request, res: Response) => {
   try {
-    const sortBy = parseJobSearchSort(req.query.sortBy);
+    const sortBy = jobSearchSortHelper.parseJobSearchSort(req.query.sortBy);
     if (!sortBy) {
       return res.status(400).json({ code: "error", message: "Cách sắp xếp không hợp lệ" });
     }
-    const parsed = parseJobSearchFilters(req.query);
+    const parsed = jobSearchFilterHelper.parseJobSearchFilters(req.query);
     if (!parsed.valid) {
       return res.status(400).json({ code: "error", message: parsed.message });
     }
     const dataFinal: any = [];
 
-    const find: any = publicJobFilter();
-    const conditions = getJobSearchConditions(parsed.filters);
+    const find: any = jobStatusHelper.publicJobFilter();
+    const conditions = jobSearchFilterHelper.getJobSearchConditions(parsed.filters);
     if (conditions.length) find.$and = conditions;
 
     if (req.query.language) {
@@ -64,11 +64,11 @@ export const search = async (req: Request, res: Response) => {
 
     // Phân trang
     const totalRecord = await Jobs.countDocuments(find);
-    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord, 2);
     // Hết phân trang
 
     const jobs = sortBy === "salary_desc"
-      ? await Jobs.aggregate(getSalarySortPipeline(find, pagination.skip, limitItems))
+      ? await Jobs.aggregate(jobSearchSortHelper.getSalarySortPipeline(find, pagination.skip, limitItems))
       : await Jobs.find(find)
           .limit(limitItems)
           .skip(pagination.skip)
@@ -85,7 +85,7 @@ export const search = async (req: Request, res: Response) => {
           id: item._id,
           applicationDeadline: item.applicationDeadline,
           openings: item.openings,
-          isExpired: isDeadlineExpired(item.applicationDeadline),
+          isExpired: jobLimitsHelper.isDeadlineExpired(item.applicationDeadline),
           companyLogo: companyInfo.logo,
           title: item.title,
           companyName: companyInfo.companyName,
@@ -113,4 +113,9 @@ export const search = async (req: Request, res: Response) => {
       message: "Đã có lỗi xảy ra",
     });
   }
+};
+
+
+export = {
+  search,
 };

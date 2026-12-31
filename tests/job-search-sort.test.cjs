@@ -5,9 +5,9 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { parseJobSearchSort, getSalarySortPipeline } = require("../helpers/job-search-sort.helper");
 const { search } = require("../controllers/search.controller");
-const Jobs = require("../models/jobs.model").default;
-const Companies = require("../models/account-company.model").default;
-const Cities = require("../models/city-list.model").default;
+const Jobs = require("../models/jobs.model");
+const Companies = require("../models/account-company.model");
+const Cities = require("../models/city-list.model");
 
 test("chỉ chấp nhận cách sắp xếp được hỗ trợ", () => {
   assert.equal(parseJobSearchSort(undefined), "newest");

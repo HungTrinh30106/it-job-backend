@@ -1,6 +1,6 @@
 // Mô hình tài khoản ứng viên
 
-import mongoose from "mongoose";
+import mongoose = require("mongoose");
 
 const schema = new mongoose.Schema(
   {
@@ -17,4 +17,4 @@ const schema = new mongoose.Schema(
 
 const AccountUser = mongoose.model("AccountUser", schema, "accounts-user");
 
-export default AccountUser;
+export = AccountUser;

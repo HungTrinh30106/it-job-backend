@@ -1,12 +1,12 @@
 // Kiểm tra phiên đăng nhập và đăng xuất
 
-import { Request, Response } from "express";
-import AccountUser from "../models/account-user.model";
-import jwt from "jsonwebtoken";
-import AccountCompany from "../models/account-company.model";
+import type { Request, Response } from "express";
+import AccountUser = require("../models/account-user.model");
+import jwt = require("jsonwebtoken");
+import AccountCompany = require("../models/account-company.model");
 
 // Kiểm tra token và trả thông tin tài khoản
-export const check = async (req: Request, res: Response) => {
+const check = async (req: Request, res: Response) => {
   try {
     const token = req.cookies.token;
 
@@ -98,7 +98,7 @@ export const check = async (req: Request, res: Response) => {
 };
 
 // Xóa cookie đăng nhập
-export const logout = async (req: Request, res: Response) => {
+const logout = async (req: Request, res: Response) => {
   try {
     res.clearCookie("token");
     res.json({
@@ -112,4 +112,10 @@ export const logout = async (req: Request, res: Response) => {
       message: "Đã có lỗi xảy ra",
     });
   }
+};
+
+
+export = {
+  check,
+  logout,
 };

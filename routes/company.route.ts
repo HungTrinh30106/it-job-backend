@@ -1,21 +1,21 @@
 // Định tuyến nghiệp vụ doanh nghiệp
 
 const { Router } = require("express");
-import * as companyController from "../controllers/company.controller";
-import * as companyValidate from "../validates/company.validate";
-import multer from "multer";
-import { storage } from "../helpers/cloudinary.helper";
-import { verifyTokenCompany } from "../middlewares/auth.middleware";
-import { listNotifications, readNotification, unreadCount } from "../controllers/notification.controller";
+import companyController = require("../controllers/company.controller");
+import companyValidate = require("../validates/company.validate");
+import multer = require("multer");
+import cloudinaryHelper = require("../helpers/cloudinary.helper");
+import authMiddleware = require("../middlewares/auth.middleware");
+import notificationController = require("../controllers/notification.controller");
 
 const router = Router();
 
 // Thông báo của doanh nghiệp
-router.get("/notifications", verifyTokenCompany, listNotifications("company"));
-router.get("/notifications/unread-count", verifyTokenCompany, unreadCount("company"));
-router.patch("/notifications/:id/read", verifyTokenCompany, readNotification("company"));
+router.get("/notifications", authMiddleware.verifyTokenCompany, notificationController.listNotifications("company"));
+router.get("/notifications/unread-count", authMiddleware.verifyTokenCompany, notificationController.unreadCount("company"));
+router.patch("/notifications/:id/read", authMiddleware.verifyTokenCompany, notificationController.readNotification("company"));
 
-const upload = multer({ storage: storage });
+const upload = multer({ storage: cloudinaryHelper.storage });
 
 // Đăng ký và đăng nhập
 router.post(
@@ -29,7 +29,7 @@ router.post("/login", companyValidate.loginPost, companyController.loginPost);
 // Cập nhật hồ sơ doanh nghiệp
 router.patch(
   "/profile",
-  verifyTokenCompany,
+  authMiddleware.verifyTokenCompany,
   upload.single("logo"),
   companyValidate.profilePatch,
   companyController.profilePatch,
@@ -38,21 +38,21 @@ router.patch(
 // Quản lý tin tuyển dụng
 router.post(
   "/job/create",
-  verifyTokenCompany,
+  authMiddleware.verifyTokenCompany,
   upload.array("images", 3),
   companyValidate.createJobPost,
   companyController.createJobPost,
 );
 
-router.get("/job/list", verifyTokenCompany, companyController.jobList);
+router.get("/job/list", authMiddleware.verifyTokenCompany, companyController.jobList);
 
-router.patch("/job/status/:id", verifyTokenCompany, companyController.changeJobStatus);
+router.patch("/job/status/:id", authMiddleware.verifyTokenCompany, companyController.changeJobStatus);
 
-router.get("/job/detail/:id", verifyTokenCompany, companyController.jobDetail);
+router.get("/job/detail/:id", authMiddleware.verifyTokenCompany, companyController.jobDetail);
 
 router.patch(
   "/job/edit/:id",
-  verifyTokenCompany,
+  authMiddleware.verifyTokenCompany,
   upload.array("images", 3),
   companyValidate.editJobPatch,
   companyController.editJobPatch,
@@ -60,7 +60,7 @@ router.patch(
 
 router.delete(
   "/job/delete/:id",
-  verifyTokenCompany,
+  authMiddleware.verifyTokenCompany,
   companyController.deleteJobDel,
 );
 
@@ -70,16 +70,16 @@ router.get("/list", companyController.list);
 router.get("/detail/:id", companyController.detail);
 
 // Xem và xét đơn ứng tuyển
-router.get("/cv/list", verifyTokenCompany, companyController.cvList);
+router.get("/cv/list", authMiddleware.verifyTokenCompany, companyController.cvList);
 
-router.get("/cv/detail/:id", verifyTokenCompany, companyController.cvDetail);
+router.get("/cv/detail/:id", authMiddleware.verifyTokenCompany, companyController.cvDetail);
 
-router.delete("/cv/delete/:id", verifyTokenCompany, companyController.cvDelete);
+router.delete("/cv/delete/:id", authMiddleware.verifyTokenCompany, companyController.cvDelete);
 
 router.patch(
   "/cv/change-status/:id",
-  verifyTokenCompany,
+  authMiddleware.verifyTokenCompany,
   companyController.changeStatusPatch,
 );
 
-export default router;
+export = router;

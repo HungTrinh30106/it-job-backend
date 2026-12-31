@@ -5,7 +5,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const controller = require("../controllers/company.controller");
 const validation = require("../validates/company.validate");
-const Jobs = require("../models/jobs.model").default;
+const Jobs = require("../models/jobs.model");
 
 function response() {
   return {

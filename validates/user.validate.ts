@@ -1,10 +1,10 @@
 // Kiểm tra dữ liệu đầu vào của ứng viên
 
-import { NextFunction, Request, Response } from "express";
-import Joi from "joi";
+import type { NextFunction, Request, Response } from "express";
+import Joi = require("joi");
 
 // Kiểm tra thông tin đăng ký ứng viên
-export const registerPost = (
+const registerPost = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -60,7 +60,7 @@ export const registerPost = (
 };
 
 // Kiểm tra email và mật khẩu đăng nhập ứng viên
-export const loginPost = (req: Request, res: Response, next: NextFunction) => {
+const loginPost = (req: Request, res: Response, next: NextFunction) => {
   const schema = Joi.object({
     email: Joi.string().email().required().messages({
       "string.empty": "Vui lòng nhập email",
@@ -84,7 +84,7 @@ export const loginPost = (req: Request, res: Response, next: NextFunction) => {
 };
 
 // Kiểm tra dữ liệu cập nhật hồ sơ ứng viên
-export const profilePatch = (
+const profilePatch = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -113,4 +113,11 @@ export const profilePatch = (
   }
 
   next();
+};
+
+
+export = {
+  registerPost,
+  loginPost,
+  profilePatch,
 };

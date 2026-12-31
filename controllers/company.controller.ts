@@ -1,23 +1,23 @@
 // Tài khoản doanh nghiệp, tin tuyển dụng và xét đơn ứng tuyển
 
-import { Request, Response } from "express";
-import AccountCompany from "../models/account-company.model";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { AccountRequest } from "../interfaces/request.interface";
-import Jobs from "../models/jobs.model";
-import SavedJob from "../models/saved-job.model";
-import CityList from "../models/city-list.model";
-import CV from "../models/cv.model";
-import moment from "moment";
-import { getPagination } from "../helpers/pagination.helper";
-import { isValidSalaryRange } from "../helpers/salary.helper";
-import { canChangeJobStatus, effectiveJobStatus, isJobStatus, publicJobFilter } from "../helpers/job-status.helper";
-import { parseJobLimits, isDeadlineExpired } from "../helpers/job-limits.helper";
-import { getCompanyApplicationFilter } from "../helpers/application-owner.helper";
-import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
-import { isActiveApplicationStatus, isApplicationDuplicateError } from "../helpers/application-status.helper";
-import { makeApplicationNotification } from "../helpers/application-notification.helper";
+import type { Request, Response } from "express";
+import AccountCompany = require("../models/account-company.model");
+import bcrypt = require("bcryptjs");
+import jwt = require("jsonwebtoken");
+import type { AccountRequest } from "../interfaces/request.interface";
+import Jobs = require("../models/jobs.model");
+import SavedJob = require("../models/saved-job.model");
+import CityList = require("../models/city-list.model");
+import CV = require("../models/cv.model");
+import moment = require("moment");
+import paginationHelper = require("../helpers/pagination.helper");
+import salaryHelper = require("../helpers/salary.helper");
+import jobStatusHelper = require("../helpers/job-status.helper");
+import jobLimitsHelper = require("../helpers/job-limits.helper");
+import applicationOwnerHelper = require("../helpers/application-owner.helper");
+import applicationIndexHelper = require("../helpers/application-index.helper");
+import applicationStatusHelper = require("../helpers/application-status.helper");
+import applicationNotificationHelper = require("../helpers/application-notification.helper");
 
 // Tìm đơn và xác minh tin thuộc doanh nghiệp
 const findCVForCompany = async (cvId: string, companyId: string) => {
@@ -35,7 +35,7 @@ const findCVForCompany = async (cvId: string, companyId: string) => {
 };
 
 // Đăng ký tài khoản và băm mật khẩu
-export const registerPost = async (req: Request, res: Response) => {
+const registerPost = async (req: Request, res: Response) => {
   try {
     const existAccount = await AccountCompany.findOne({
       email: req.body.email,
@@ -69,7 +69,7 @@ export const registerPost = async (req: Request, res: Response) => {
 };
 
 // Xác thực mật khẩu và tạo cookie đăng nhập
-export const loginPost = async (req: Request, res: Response) => {
+const loginPost = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -131,7 +131,7 @@ export const loginPost = async (req: Request, res: Response) => {
 };
 
 // Cập nhật hồ sơ, giữ ảnh cũ khi không tải ảnh mới
-export const profilePatch = async (req: AccountRequest, res: Response) => {
+const profilePatch = async (req: AccountRequest, res: Response) => {
   try {
     const { logo: _logo, ...profile } = req.body;
     if (req.file) {
@@ -154,18 +154,18 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
 };
 
 // Kiểm tra dữ liệu khi tạo tin tuyển dụng
-export const createJobPost = async (req: AccountRequest, res: Response) => {
+const createJobPost = async (req: AccountRequest, res: Response) => {
   try {
     req.body.companyId = req.account.id;
     req.body.status = "draft";
     try {
-      Object.assign(req.body, parseJobLimits(req.body));
+      Object.assign(req.body, jobLimitsHelper.parseJobLimits(req.body));
     } catch (error) {
       return res.status(400).json({ code: "error", message: (error as Error).message });
     }
     const salaryMin = Number(req.body.salaryMin || 0);
     const salaryMax = Number(req.body.salaryMax || 0);
-    if (!isValidSalaryRange(salaryMin, salaryMax)) {
+    if (!salaryHelper.isValidSalaryRange(salaryMin, salaryMax)) {
       return res.status(400).json({
         code: "error",
         message: "Khoảng lương không hợp lệ",
@@ -199,21 +199,21 @@ export const createJobPost = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy danh sách tin của doanh nghiệp có phân trang
-export const jobList = async (req: AccountRequest, res: Response) => {
+const jobList = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.account.id;
     const status = req.query.status;
-    if (status !== undefined && !isJobStatus(status)) {
+    if (status !== undefined && !jobStatusHelper.isJobStatus(status)) {
       return res.status(400).json({ code: "error", message: "Trạng thái không hợp lệ" });
     }
     const find = {
       companyId: id,
-      ...(status === "published" ? publicJobFilter() : status ? { status } : {}),
+      ...(status === "published" ? jobStatusHelper.publicJobFilter() : status ? { status } : {}),
     };
 
     // Phân trang
     const totalRecord = await Jobs.countDocuments(find);
-    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord, 2);
     // Hết phân trang
 
     const jobs = await Jobs.find(find)
@@ -226,10 +226,10 @@ export const jobList = async (req: AccountRequest, res: Response) => {
     for (const item of jobs) {
       const itemFinal = {
         id: item._id,
-        status: effectiveJobStatus(item.status),
+        status: jobStatusHelper.effectiveJobStatus(item.status),
         applicationDeadline: item.applicationDeadline,
         openings: item.openings,
-        isExpired: isDeadlineExpired(item.applicationDeadline),
+        isExpired: jobLimitsHelper.isDeadlineExpired(item.applicationDeadline),
         title: item.title,
         salaryMin: item.salaryMin,
         salaryMax: item.salaryMax,
@@ -256,7 +256,7 @@ export const jobList = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy chi tiết tin thuộc doanh nghiệp
-export const jobDetail = async (req: AccountRequest, res: Response) => {
+const jobDetail = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
     const companyId = req.account.id;
@@ -278,7 +278,7 @@ export const jobDetail = async (req: AccountRequest, res: Response) => {
 };
 
 // Kiểm tra các trường khi sửa tin tuyển dụng
-export const editJobPatch = async (req: AccountRequest, res: Response) => {
+const editJobPatch = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
     const companyId = req.account.id;
@@ -296,7 +296,7 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
     // Chỉ đưa các trường được gửi vào dữ liệu cập nhật.
     const update: Record<string, unknown> = {};
     try {
-      Object.assign(update, parseJobLimits(req.body));
+      Object.assign(update, jobLimitsHelper.parseJobLimits(req.body));
     } catch (error) {
       return res.status(400).json({ code: "error", message: (error as Error).message });
     }
@@ -313,7 +313,7 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
     if (update.salaryMin !== undefined || update.salaryMax !== undefined) {
       const salaryMin = Number(update.salaryMin ?? existJob.salaryMin ?? 0);
       const salaryMax = Number(update.salaryMax ?? existJob.salaryMax ?? 0);
-      if (!isValidSalaryRange(salaryMin, salaryMax)) {
+      if (!salaryHelper.isValidSalaryRange(salaryMin, salaryMax)) {
         return res.status(400).json({
           code: "error",
           message: "Khoảng lương không hợp lệ",
@@ -385,10 +385,10 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
 };
 
 // Chuyển trạng thái tin theo quy tắc và kiểm tra xung đột
-export const changeJobStatus = async (req: AccountRequest, res: Response) => {
+const changeJobStatus = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   const nextStatus = req.body.status;
-  if (typeof jobId !== "string" || !/^[a-f0-9]{24}$/i.test(jobId) || !isJobStatus(nextStatus)) {
+  if (typeof jobId !== "string" || !/^[a-f0-9]{24}$/i.test(jobId) || !jobStatusHelper.isJobStatus(nextStatus)) {
     return res.status(400).json({ code: "error", message: "ID hoặc trạng thái không hợp lệ" });
   }
   try {
@@ -397,8 +397,8 @@ export const changeJobStatus = async (req: AccountRequest, res: Response) => {
     if (!job) {
       return res.status(404).json({ code: "error", message: "Không tìm thấy tin tuyển dụng" });
     }
-    const current = effectiveJobStatus(job.status);
-    if (!canChangeJobStatus(current, nextStatus)) {
+    const current = jobStatusHelper.effectiveJobStatus(job.status);
+    if (!jobStatusHelper.canChangeJobStatus(current, nextStatus)) {
       return res.status(400).json({ code: "error", message: "Không thể chuyển trạng thái này" });
     }
     // So sánh trạng thái cũ khi cập nhật để tránh hai yêu cầu ghi đè nhau.
@@ -417,7 +417,7 @@ export const changeJobStatus = async (req: AccountRequest, res: Response) => {
 };
 
 // Xóa bản nháp và các lượt lưu liên quan
-export const deleteJobDel = async (req: AccountRequest, res: Response) => {
+const deleteJobDel = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
     const companyId = req.account.id;
@@ -432,7 +432,7 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
       return;
     }
 
-    if (effectiveJobStatus(existJob.status) !== "draft") {
+    if (jobStatusHelper.effectiveJobStatus(existJob.status) !== "draft") {
       return res.status(400).json({ code: "error", message: "Chỉ được xóa bản nháp. Hãy đóng tin để giữ lịch sử." });
     }
 
@@ -456,13 +456,13 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy danh sách doanh nghiệp công khai
-export const list = async (req: Request, res: Response) => {
+const list = async (req: Request, res: Response) => {
   try {
     const find = {};
 
     // Phân trang
     const totalRecord = await AccountCompany.countDocuments(find);
-    const { limitItems, pagination } = getPagination(req.query, totalRecord, 20);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord, 20);
     // Hết phân trang
 
     const companyList = await AccountCompany.find(find)
@@ -507,7 +507,7 @@ export const list = async (req: Request, res: Response) => {
 };
 
 // Lấy hồ sơ và các tin công khai của doanh nghiệp
-export const detail = async (req: Request, res: Response) => {
+const detail = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
 
@@ -537,7 +537,7 @@ export const detail = async (req: Request, res: Response) => {
     };
 
     // Lấy ra danh sách công việc
-    const jobs = await Jobs.find({ companyId: id, ...publicJobFilter() }).sort({ createdAt: "desc" });
+    const jobs = await Jobs.find({ companyId: id, ...jobStatusHelper.publicJobFilter() }).sort({ createdAt: "desc" });
 
     const cityInfo = await CityList.findOne({ _id: existCompany?.city });
 
@@ -548,7 +548,7 @@ export const detail = async (req: Request, res: Response) => {
         id: item._id,
         applicationDeadline: item.applicationDeadline,
         openings: item.openings,
-        isExpired: isDeadlineExpired(item.applicationDeadline),
+        isExpired: jobLimitsHelper.isDeadlineExpired(item.applicationDeadline),
         companyLogo: existCompany.logo,
         title: item.title,
         companyName: existCompany.companyName,
@@ -578,7 +578,7 @@ export const detail = async (req: Request, res: Response) => {
 };
 
 // Lấy danh sách đơn ứng tuyển thuộc tài khoản
-export const cvList = async (req: AccountRequest, res: Response) => {
+const cvList = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.account.id;
 
@@ -587,11 +587,11 @@ export const cvList = async (req: AccountRequest, res: Response) => {
 
     const idJobList = jobList?.map((item: any) => item.id);
 
-    const find = getCompanyApplicationFilter(id, idJobList);
+    const find = applicationOwnerHelper.getCompanyApplicationFilter(id, idJobList);
 
     // Phân trang
     const totalRecord = await CV.countDocuments(find);
-    const { limitItems, pagination } = getPagination(req.query, totalRecord, 6);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord, 6);
     // Hết Phân trang
 
     const cvList = await CV.find(find)
@@ -638,7 +638,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy chi tiết đơn sau khi kiểm tra quyền sở hữu
-export const cvDetail = async (req: AccountRequest, res: Response) => {
+const cvDetail = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
     const companyId = req.account.id;
@@ -705,7 +705,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
 };
 
 // Từ chối xóa đơn để giữ lịch sử
-export const cvDelete = async (req: AccountRequest, res: Response) => {
+const cvDelete = async (req: AccountRequest, res: Response) => {
   return res.status(405).json({
     code: "error",
     message: "Không thể xóa đơn ứng tuyển để giữ lịch sử",
@@ -713,7 +713,7 @@ export const cvDelete = async (req: AccountRequest, res: Response) => {
 };
 
 // Đổi trạng thái đơn và gửi thông báo cho ứng viên
-export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
+const changeStatusPatch = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
     const companyId = req.account.id;
@@ -751,16 +751,16 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
     if (previousStatus === status) {
       return res.json({ code: "success", message: "Trạng thái đã được cập nhật" });
     }
-    if (cv.userId && cv.jobId && isActiveApplicationStatus(status) && !await isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
+    if (cv.userId && cv.jobId && applicationStatusHelper.isActiveApplicationStatus(status) && !await applicationIndexHelper.isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
     // Đổi trạng thái và thêm thông báo trong cùng một lần cập nhật.
     const result = await CV.updateOne(
       { _id: cv._id, status: previousStatus === "initial" ? { $in: ["initial", null] } : previousStatus },
       {
-        $set: { status, ...(cv.userId && cv.jobId ? { isActive: isActiveApplicationStatus(status) } : {}) },
+        $set: { status, ...(cv.userId && cv.jobId ? { isActive: applicationStatusHelper.isActiveApplicationStatus(status) } : {}) },
         ...(cv.userId ? { $push: {
-          notifications: makeApplicationNotification(cv.userId, "user", "application_status_changed", status, job.title),
+          notifications: applicationNotificationHelper.makeApplicationNotification(cv.userId, "user", "application_status_changed", status, job.title),
         } } : {}),
       },
     );
@@ -776,7 +776,7 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       message: "Đã cập nhật!",
     });
   } catch (error) {
-    if (isApplicationDuplicateError(error)) {
+    if (applicationStatusHelper.isApplicationDuplicateError(error)) {
       return res.status(409).json({ code: "error", message: "Ứng viên đã có đơn đang hiệu lực cho tin này" });
     }
     console.log(error);
@@ -785,4 +785,23 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
       message: "Không lấy được dữ liệu!",
     });
   }
+};
+
+
+export = {
+  registerPost,
+  loginPost,
+  profilePatch,
+  createJobPost,
+  jobList,
+  jobDetail,
+  editJobPatch,
+  changeJobStatus,
+  deleteJobDel,
+  list,
+  detail,
+  cvList,
+  cvDetail,
+  cvDelete,
+  changeStatusPatch,
 };

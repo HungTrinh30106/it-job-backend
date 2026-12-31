@@ -1,13 +1,13 @@
 // Kiểm tra chỉ mục chống trùng đơn ứng tuyển
 
-import CV from "../models/cv.model";
-import { applicationIndexName } from "./application-status.helper";
+import CV = require("../models/cv.model");
+import applicationStatusHelper = require("./application-status.helper");
 
 // Kiểm tra cấu hình chỉ mục duy nhất của đơn
-export const hasApplicationUniqueIndex = async (): Promise<boolean> => {
+const hasApplicationUniqueIndex = async (): Promise<boolean> => {
   try {
     const indexes = await CV.collection.indexes();
-    return indexes.some((index) => index.name === applicationIndexName && index.unique === true &&
+    return indexes.some((index) => index.name === applicationStatusHelper.applicationIndexName && index.unique === true &&
       Object.keys(index.key).join(",") === "userId,jobId" && index.key.userId === 1 && index.key.jobId === 1 &&
       Object.keys(index.partialFilterExpression || {}).length === 3 && index.partialFilterExpression?.isActive === true &&
       index.partialFilterExpression?.userId?.$type === "string" && index.partialFilterExpression?.jobId?.$type === "string");
@@ -18,7 +18,7 @@ export const hasApplicationUniqueIndex = async (): Promise<boolean> => {
 };
 
 // Kiểm tra chỉ mục và dữ liệu của cặp ứng viên, tin
-export const isApplicationIndexReadyForPair = async (userId: string, jobId: string): Promise<boolean> => {
+const isApplicationIndexReadyForPair = async (userId: string, jobId: string): Promise<boolean> => {
   if (!await hasApplicationUniqueIndex()) return false;
   // Bản cũ có thể vừa ghi đơn chưa có cờ. Không nhận thêm cho cặp đó trước khi chuẩn bị lại.
   const unprepared = await CV.collection.findOne({
@@ -29,4 +29,10 @@ export const isApplicationIndexReadyForPair = async (userId: string, jobId: stri
     ] },
   }, { projection: { _id: 1 } });
   return !unprepared;
+};
+
+
+export = {
+  hasApplicationUniqueIndex,
+  isApplicationIndexReadyForPair,
 };

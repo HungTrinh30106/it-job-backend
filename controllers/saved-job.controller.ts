@@ -1,12 +1,14 @@
 // Lưu và quản lý việc làm yêu thích
 
-import { Response } from "express";
-import { Types, type PipelineStage } from "mongoose";
-import { AccountRequest } from "../interfaces/request.interface";
-import Jobs from "../models/jobs.model";
-import SavedJob from "../models/saved-job.model";
-import { getPagination } from "../helpers/pagination.helper";
-import { publicJobFilter } from "../helpers/job-status.helper";
+import type { Response } from "express";
+import mongooseModule = require("mongoose");
+import type { PipelineStage } from "mongoose";
+const { Types } = mongooseModule;
+import type { AccountRequest } from "../interfaces/request.interface";
+import Jobs = require("../models/jobs.model");
+import SavedJob = require("../models/saved-job.model");
+import paginationHelper = require("../helpers/pagination.helper");
+import jobStatusHelper = require("../helpers/job-status.helper");
 
 // Kiểm tra ID theo định dạng ObjectId
 const validId = (id: unknown): id is string =>
@@ -21,12 +23,12 @@ const failure = (res: Response) =>
   res.status(500).json({ code: "error", message: "Không xử lý được việc đã lưu" });
 
 // Lưu việc làm nếu tin đang công khai
-export const saveJob = async (req: AccountRequest, res: Response) => {
+const saveJob = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
   const userId = req.account.id;
   try {
-    if (!(await Jobs.exists({ _id: jobId, ...publicJobFilter() }))) {
+    if (!(await Jobs.exists({ _id: jobId, ...jobStatusHelper.publicJobFilter() }))) {
       return res.status(404).json({ code: "error", message: "Không tìm thấy công việc" });
     }
     await SavedJob.init();
@@ -49,7 +51,7 @@ export const saveJob = async (req: AccountRequest, res: Response) => {
 };
 
 // Bỏ lưu việc làm của ứng viên
-export const removeSavedJob = async (req: AccountRequest, res: Response) => {
+const removeSavedJob = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
   try {
@@ -61,7 +63,7 @@ export const removeSavedJob = async (req: AccountRequest, res: Response) => {
 };
 
 // Kiểm tra ứng viên đã lưu việc hay chưa
-export const savedJobStatus = async (req: AccountRequest, res: Response) => {
+const savedJobStatus = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
   try {
@@ -73,7 +75,7 @@ export const savedJobStatus = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy các việc đã lưu còn hiển thị công khai
-export const savedJobList = async (req: AccountRequest, res: Response) => {
+const savedJobList = async (req: AccountRequest, res: Response) => {
   try {
     // Aggregation không tự đổi chuỗi ID thành ObjectId như find().
     const userId = new Types.ObjectId(req.account.id);
@@ -86,7 +88,7 @@ export const savedJobList = async (req: AccountRequest, res: Response) => {
           let: { jobId: "$jobId" },
           pipeline: [
             { $match: { $expr: { $eq: ["$_id", "$$jobId"] } } },
-            { $match: publicJobFilter() },
+            { $match: jobStatusHelper.publicJobFilter() },
           ],
           as: "job",
         },
@@ -95,7 +97,7 @@ export const savedJobList = async (req: AccountRequest, res: Response) => {
     ];
     const counts = await SavedJob.aggregate<{ total: number }>([...visible, { $count: "total" }]);
     const totalRecord = counts[0]?.total ?? 0;
-    const { limitItems, pagination } = getPagination(req.query, totalRecord);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord);
     const jobs = await SavedJob.aggregate([
       visible[0],
       { $sort: { createdAt: -1, _id: -1 } },
@@ -108,4 +110,12 @@ export const savedJobList = async (req: AccountRequest, res: Response) => {
   } catch {
     return failure(res);
   }
+};
+
+
+export = {
+  saveJob,
+  removeSavedJob,
+  savedJobStatus,
+  savedJobList,
 };

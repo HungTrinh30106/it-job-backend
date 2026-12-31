@@ -8,7 +8,7 @@ const {
   getJobSearchConditions,
 } = require("../helpers/job-search-filter.helper");
 const { search } = require("../controllers/search.controller");
-const Jobs = require("../models/jobs.model").default;
+const Jobs = require("../models/jobs.model");
 
 test("optional filters parse and validate query values", () => {
   assert.deepEqual(parseJobSearchFilters({}), { valid: true, filters: {} });

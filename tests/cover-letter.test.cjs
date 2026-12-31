@@ -3,10 +3,10 @@
 require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const CV = require("../models/cv.model").default;
-const Jobs = require("../models/jobs.model").default;
-const AccountUser = require("../models/account-user.model").default;
-const AccountCompany = require("../models/account-company.model").default;
+const CV = require("../models/cv.model");
+const Jobs = require("../models/jobs.model");
+const AccountUser = require("../models/account-user.model");
+const AccountCompany = require("../models/account-company.model");
 const applicationIndex = require("../helpers/application-index.helper");
 const validate = require("../validates/job.validate");
 const { applyPost } = require("../controllers/job.controller");

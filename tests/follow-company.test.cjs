@@ -4,8 +4,8 @@ require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const controller = require("../controllers/follow-company.controller");
-const Company = require("../models/account-company.model").default;
-const Follow = require("../models/follow-company.model").default;
+const Company = require("../models/account-company.model");
+const Follow = require("../models/follow-company.model");
 const { verifyTokenUser } = require("../middlewares/auth.middleware");
 
 const id = "65abc1234567890123456789";

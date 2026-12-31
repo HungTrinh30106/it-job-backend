@@ -10,7 +10,7 @@ const positiveInteger = (value: unknown, fallback: number): number => {
 };
 
 // Tính số trang, trang hiện tại và số bản ghi cần bỏ qua
-export const getPagination = (
+const getPagination = (
   query: { page?: unknown; limitItem?: unknown },
   totalRecord: number,
   defaultLimit = 10,
@@ -24,4 +24,9 @@ export const getPagination = (
     limitItems,
     pagination: { totalPage, totalRecord, currentPage: page, skip },
   };
+};
+
+
+export = {
+  getPagination,
 };

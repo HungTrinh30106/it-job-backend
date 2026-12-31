@@ -3,8 +3,8 @@
 require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const CV = require("../models/cv.model").default;
-const Jobs = require("../models/jobs.model").default;
+const CV = require("../models/cv.model");
+const Jobs = require("../models/jobs.model");
 const index = require("../helpers/application-index.helper");
 const policy = require("../helpers/application-status.helper");
 const { applyPost, applicationStatus } = require("../controllers/job.controller");

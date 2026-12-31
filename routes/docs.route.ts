@@ -1,8 +1,9 @@
 // Phục vụ đặc tả OpenAPI và giao diện Swagger
 
-import { Router } from "express";
-import swaggerUi from "swagger-ui-express";
-import openapi from "../docs/openapi.json";
+import expressModule = require("express");
+const { Router } = expressModule;
+import swaggerUi = require("swagger-ui-express");
+import openapi = require("../docs/openapi.json");
 
 const router = Router();
 
@@ -12,4 +13,4 @@ router.get("/openapi.json", (_req, res) => {
 
 router.use("/", swaggerUi.serve, swaggerUi.setup(openapi));
 
-export default router;
+export = router;

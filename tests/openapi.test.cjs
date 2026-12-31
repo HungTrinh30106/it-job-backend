@@ -7,7 +7,7 @@ const path = require("node:path");
 const { once } = require("node:events");
 const express = require("express");
 require("ts-node/register");
-const docsRoute = require("../routes/docs.route").default;
+const docsRoute = require("../routes/docs.route");
 const spec = require("../docs/openapi.json");
 
 test("OpenAPI mô tả đủ phương thức và đường dẫn của các router", () => {

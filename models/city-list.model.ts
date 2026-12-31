@@ -1,6 +1,6 @@
 // Mô hình danh mục tỉnh thành
 
-import mongoose from "mongoose";
+import mongoose = require("mongoose");
 
 const schema = new mongoose.Schema({
   name: String,
@@ -8,4 +8,4 @@ const schema = new mongoose.Schema({
 
 const CityList = mongoose.model("CityList", schema, "city-list");
 
-export default CityList;
+export = CityList;

@@ -4,9 +4,9 @@ require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { search } = require("../controllers/search.controller");
-const Jobs = require("../models/jobs.model").default;
-const Companies = require("../models/account-company.model").default;
-const Cities = require("../models/city-list.model").default;
+const Jobs = require("../models/jobs.model");
+const Companies = require("../models/account-company.model");
+const Cities = require("../models/city-list.model");
 
 function setup(t, jobs, total) {
   const calls = {};

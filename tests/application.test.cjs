@@ -6,14 +6,14 @@ const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const express = require("express");
 const cookieParser = require("cookie-parser");
-const Jobs = require("../models/jobs.model").default;
-const CV = require("../models/cv.model").default;
+const Jobs = require("../models/jobs.model");
+const CV = require("../models/cv.model");
 const { applyPost } = require("../controllers/job.controller");
 const company = require("../controllers/company.controller");
 const user = require("../controllers/user.controller");
 const validate = require("../validates/job.validate");
 const { getUserApplicationFilter, getCompanyApplicationFilter } = require("../helpers/application-owner.helper");
-const jobRoute = require("../routes/job.route").default;
+const jobRoute = require("../routes/job.route");
 const applicationIndex = require("../helpers/application-index.helper");
 
 const jobId = "65abc1234567890123456789";

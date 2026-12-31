@@ -1,7 +1,7 @@
 // Kiểm tra khoảng lương
 
 // Kiểm tra hai mốc lương, với 0 là chưa đặt
-export const isValidSalaryRange = (
+const isValidSalaryRange = (
   salaryMin: number,
   salaryMax: number,
 ): boolean => {
@@ -15,4 +15,9 @@ export const isValidSalaryRange = (
   }
   // Zero represents an unspecified bound.
   return salaryMin === 0 || salaryMax === 0 || salaryMin <= salaryMax;
+};
+
+
+export = {
+  isValidSalaryRange,
 };
