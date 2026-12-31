@@ -1,20 +1,20 @@
 // Khởi động Express và cấu hình các middleware
 
-import express from "express";
-import dotenv from "dotenv";
+import express = require("express");
+import dotenv = require("dotenv");
 dotenv.config();
-import cors from "cors";
-import routes from "./routes/index.route";
-import { connectDB } from "./configs/database.config";
-import cookieParser from "cookie-parser";
-import docsRoute from "./routes/docs.route";
+import cors = require("cors");
+import routes = require("./routes/index.route");
+import databaseConfig = require("./configs/database.config");
+import cookieParser = require("cookie-parser");
+import docsRoute = require("./routes/docs.route");
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
 const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
 
 // Kết nối Database
-connectDB();
+databaseConfig.connectDB();
 
 // Cấu hình CORS
 app.use(

@@ -4,8 +4,8 @@ require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const controller = require("../controllers/saved-job.controller");
-const Jobs = require("../models/jobs.model").default;
-const SavedJob = require("../models/saved-job.model").default;
+const Jobs = require("../models/jobs.model");
+const SavedJob = require("../models/saved-job.model");
 
 const jobId = "65abc1234567890123456789";
 const userId = "65def1234567890123456789";

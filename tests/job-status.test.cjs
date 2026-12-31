@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const { canChangeJobStatus, effectiveJobStatus, publicJobFilter } = require("../helpers/job-status.helper");
 const { changeJobStatus, createJobPost, deleteJobDel } = require("../controllers/company.controller");
 const { applyPost, detail } = require("../controllers/job.controller");
-const Jobs = require("../models/jobs.model").default;
+const Jobs = require("../models/jobs.model");
 const id = "65abc1234567890123456789";
 const response = () => ({
   statusCode: 200,

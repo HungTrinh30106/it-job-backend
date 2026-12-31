@@ -1,13 +1,13 @@
 // Xác thực tài khoản từ token trong cookie
 
-import { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
-import { AccountRequest } from "../interfaces/request.interface";
-import AccountUser from "../models/account-user.model";
-import AccountCompany from "../models/account-company.model";
+import type { NextFunction, Request, Response } from "express";
+import jwt = require("jsonwebtoken");
+import type { AccountRequest } from "../interfaces/request.interface";
+import AccountUser = require("../models/account-user.model");
+import AccountCompany = require("../models/account-company.model");
 
 // Xác thực token và gắn tài khoản ứng viên vào request
-export const verifyTokenUser = async (
+const verifyTokenUser = async (
   req: AccountRequest,
   res: Response,
   next: NextFunction,
@@ -66,7 +66,7 @@ export const verifyTokenUser = async (
 };
 
 // Xác thực token và gắn tài khoản doanh nghiệp vào request
-export const verifyTokenCompany = async (
+const verifyTokenCompany = async (
   req: AccountRequest,
   res: Response,
   next: NextFunction,
@@ -122,4 +122,10 @@ export const verifyTokenCompany = async (
       message: "Đã có lỗi xảy ra",
     });
   }
+};
+
+
+export = {
+  verifyTokenUser,
+  verifyTokenCompany,
 };

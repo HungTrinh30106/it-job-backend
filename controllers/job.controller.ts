@@ -1,22 +1,22 @@
 // Xem tin và nộp đơn ứng tuyển
 
-import { Request, Response } from "express";
-import Jobs from "../models/jobs.model";
-import AccountCompany from "../models/account-company.model";
-import CV from "../models/cv.model";
-import { publicJobFilter } from "../helpers/job-status.helper";
-import { isDeadlineExpired } from "../helpers/job-limits.helper";
-import { AccountRequest } from "../interfaces/request.interface";
-import { isApplicationIndexReadyForPair } from "../helpers/application-index.helper";
-import { isApplicationDuplicateError } from "../helpers/application-status.helper";
-import { makeApplicationNotification } from "../helpers/application-notification.helper";
+import type { Request, Response } from "express";
+import Jobs = require("../models/jobs.model");
+import AccountCompany = require("../models/account-company.model");
+import CV = require("../models/cv.model");
+import jobStatusHelper = require("../helpers/job-status.helper");
+import jobLimitsHelper = require("../helpers/job-limits.helper");
+import type { AccountRequest } from "../interfaces/request.interface";
+import applicationIndexHelper = require("../helpers/application-index.helper");
+import applicationStatusHelper = require("../helpers/application-status.helper");
+import applicationNotificationHelper = require("../helpers/application-notification.helper");
 
 // Lấy chi tiết tin công khai và thông tin doanh nghiệp
-export const detail = async (req: Request, res: Response) => {
+const detail = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
 
-    const record = await Jobs.findOne({ _id: id, ...publicJobFilter() });
+    const record = await Jobs.findOne({ _id: id, ...jobStatusHelper.publicJobFilter() });
 
     if (!record) {
       res.json({
@@ -40,7 +40,7 @@ export const detail = async (req: Request, res: Response) => {
       id: record._id,
       applicationDeadline: record.applicationDeadline,
       openings: record.openings,
-      isExpired: isDeadlineExpired(record.applicationDeadline),
+      isExpired: jobLimitsHelper.isDeadlineExpired(record.applicationDeadline),
       title: record.title,
       companyName: companyInfo.companyName,
       salaryMin: record.salaryMin,
@@ -74,14 +74,14 @@ export const detail = async (req: Request, res: Response) => {
 };
 
 // Kiểm tra ứng viên đã có đơn còn hiệu lực hay chưa
-export const applicationStatus = async (req: AccountRequest, res: Response) => {
+const applicationStatus = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
     if (!req.account?.id) return res.status(401).json({ code: "error", message: "Vui lòng đăng nhập ứng viên" });
     if (typeof jobId !== "string" || !/^[a-f0-9]{24}$/i.test(jobId)) {
       return res.status(400).json({ code: "error", message: "ID công việc không hợp lệ" });
     }
-    if (!await isApplicationIndexReadyForPair(req.account.id, jobId.toLowerCase())) {
+    if (!await applicationIndexHelper.isApplicationIndexReadyForPair(req.account.id, jobId.toLowerCase())) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
     const existing = await CV.findOne({ userId: req.account.id, jobId: jobId.toLowerCase(), isActive: true }).select("_id");
@@ -92,7 +92,7 @@ export const applicationStatus = async (req: AccountRequest, res: Response) => {
 };
 
 // Nộp đơn ứng tuyển sau khi kiểm tra tin và đơn trùng
-export const applyPost = async (req: AccountRequest, res: Response) => {
+const applyPost = async (req: AccountRequest, res: Response) => {
   try {
     if (!req.account?.id) {
       return res.status(401).json({ code: "error", message: "Vui lòng đăng nhập ứng viên" });
@@ -100,9 +100,9 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
     if (typeof req.body.jobId !== "string" || !/^[a-f0-9]{24}$/i.test(req.body.jobId)) {
       return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
     }
-    const job = await Jobs.findOne({ _id: req.body.jobId, ...publicJobFilter() });
+    const job = await Jobs.findOne({ _id: req.body.jobId, ...jobStatusHelper.publicJobFilter() });
     if (!job) return res.status(400).json({ code: "error", message: "Tin không còn nhận ứng tuyển" });
-    if (isDeadlineExpired(job.applicationDeadline)) {
+    if (jobLimitsHelper.isDeadlineExpired(job.applicationDeadline)) {
       return res.status(400).json({ code: "error", message: "Tin đã hết hạn ứng tuyển" });
     }
     if (!job.companyId) return res.status(400).json({ code: "error", message: "Tin chưa có doanh nghiệp hợp lệ" });
@@ -114,7 +114,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       return;
     }
 
-    if (!await isApplicationIndexReadyForPair(req.account.id, job.id)) {
+    if (!await applicationIndexHelper.isApplicationIndexReadyForPair(req.account.id, job.id)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
     // Kiểm tra đơn đang có hiệu lực trước khi tạo đơn mới.
@@ -135,7 +135,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       phone: req.body.phone,
       fileCV: req.file.path,
       coverLetter: req.body.coverLetter?.trim() ?? "",
-      notifications: [makeApplicationNotification(job.companyId, "company", "application_received", undefined, job.title)],
+      notifications: [applicationNotificationHelper.makeApplicationNotification(job.companyId, "company", "application_received", undefined, job.title)],
     });
     await newRecord.save();
 
@@ -145,7 +145,7 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       applicationId: newRecord.id,
     });
   } catch (error) {
-    if (isApplicationDuplicateError(error)) {
+    if (applicationStatusHelper.isApplicationDuplicateError(error)) {
       const existing = await CV.findOne({ userId: req.account?.id, jobId: req.body.jobId.toLowerCase(), isActive: true })
         .select("_id").catch(() => null);
       return res.status(409).json({ code: "error", message: "Bạn đã ứng tuyển công việc này", applicationId: existing?.id || null });
@@ -156,4 +156,11 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
       message: "Đã có lỗi xảy ra",
     });
   }
+};
+
+
+export = {
+  detail,
+  applicationStatus,
+  applyPost,
 };

@@ -1,17 +1,17 @@
 // Đọc bộ lọc tìm việc và tạo điều kiện MongoDB
 
-export type JobSearchFilters = {
-  salaryMin?: number;
-  salaryMax?: number;
-  postedWithin?: number;
-};
+type JobSearchFilters = {
+    salaryMin?: number;
+    salaryMax?: number;
+    postedWithin?: number;
+  };
 
 type ParsedFilters =
   | { valid: true; filters: JobSearchFilters }
   | { valid: false; message: string };
 
 // Kiểm tra các tham số lọc việc từ URL
-export const parseJobSearchFilters = (query: {
+const parseJobSearchFilters = (query: {
   salaryMin?: unknown;
   salaryMax?: unknown;
   postedWithin?: unknown;
@@ -43,7 +43,7 @@ export const parseJobSearchFilters = (query: {
 };
 
 // Chuyển bộ lọc tìm việc thành điều kiện MongoDB
-export const getJobSearchConditions = (filters: JobSearchFilters, now = new Date()) => {
+const getJobSearchConditions = (filters: JobSearchFilters, now = new Date()) => {
   const { salaryMin, salaryMax, postedWithin } = filters;
   const conditions: Record<string, unknown>[] = [];
   if (salaryMin !== undefined || salaryMax !== undefined) {
@@ -59,4 +59,9 @@ export const getJobSearchConditions = (filters: JobSearchFilters, now = new Date
     conditions.push({ createdAt: { $gte: new Date(now.getTime() - postedWithin * 86_400_000) } });
   }
   return conditions;
+};
+
+export = {
+  parseJobSearchFilters,
+  getJobSearchConditions,
 };

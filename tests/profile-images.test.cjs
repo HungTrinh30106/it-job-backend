@@ -5,8 +5,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const users = require("../controllers/user.controller");
 const companies = require("../controllers/company.controller");
-const User = require("../models/account-user.model").default;
-const Company = require("../models/account-company.model").default;
+const User = require("../models/account-user.model");
+const Company = require("../models/account-company.model");
 
 for (const [name, controller, model, image] of [
   ["user", users, User, "avatar"],

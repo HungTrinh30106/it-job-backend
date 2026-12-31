@@ -1,10 +1,10 @@
 // Lấy danh sách tỉnh thành
 
-import { Request, Response } from "express";
-import CityList from "../models/city-list.model";
+import type { Request, Response } from "express";
+import CityList = require("../models/city-list.model");
 
 // Lấy danh sách tỉnh thành
-export const list = async (req: Request, res: Response) => {
+const list = async (req: Request, res: Response) => {
   const cityList = await CityList.find({});
 
   try {
@@ -20,4 +20,9 @@ export const list = async (req: Request, res: Response) => {
       message: "Đã có lỗi xảy ra",
     });
   }
+};
+
+
+export = {
+  list,
 };

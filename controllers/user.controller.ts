@@ -1,20 +1,20 @@
 // Tài khoản ứng viên và quản lý đơn đã gửi
 
-import { Request, Response } from "express";
-import AccountUser from "../models/account-user.model";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { AccountRequest } from "../interfaces/request.interface";
-import CV from "../models/cv.model";
-import AccountCompany from "../models/account-company.model";
-import Jobs from "../models/jobs.model";
-import moment from "moment";
-import { getPagination } from "../helpers/pagination.helper";
-import { getUserApplicationFilter } from "../helpers/application-owner.helper";
-import { makeApplicationNotification } from "../helpers/application-notification.helper";
+import type { Request, Response } from "express";
+import AccountUser = require("../models/account-user.model");
+import bcrypt = require("bcryptjs");
+import jwt = require("jsonwebtoken");
+import type { AccountRequest } from "../interfaces/request.interface";
+import CV = require("../models/cv.model");
+import AccountCompany = require("../models/account-company.model");
+import Jobs = require("../models/jobs.model");
+import moment = require("moment");
+import paginationHelper = require("../helpers/pagination.helper");
+import applicationOwnerHelper = require("../helpers/application-owner.helper");
+import applicationNotificationHelper = require("../helpers/application-notification.helper");
 
 // Đăng ký tài khoản và băm mật khẩu
-export const registerPost = async (req: Request, res: Response) => {
+const registerPost = async (req: Request, res: Response) => {
   try {
     const existAccount = await AccountUser.findOne({
       email: req.body.email,
@@ -48,7 +48,7 @@ export const registerPost = async (req: Request, res: Response) => {
 };
 
 // Xác thực mật khẩu và tạo cookie đăng nhập
-export const loginPost = async (req: Request, res: Response) => {
+const loginPost = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
 
@@ -110,7 +110,7 @@ export const loginPost = async (req: Request, res: Response) => {
 };
 
 // Cập nhật hồ sơ, giữ ảnh cũ khi không tải ảnh mới
-export const profilePatch = async (req: AccountRequest, res: Response) => {
+const profilePatch = async (req: AccountRequest, res: Response) => {
   try {
     const { avatar: _avatar, ...profile } = req.body;
     if (req.file) {
@@ -133,15 +133,15 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy danh sách đơn ứng tuyển thuộc tài khoản
-export const cvList = async (req: AccountRequest, res: Response) => {
+const cvList = async (req: AccountRequest, res: Response) => {
   try {
     const email = req.account.email;
 
-    const find = getUserApplicationFilter(req.account.id, email);
+    const find = applicationOwnerHelper.getUserApplicationFilter(req.account.id, email);
 
     // Phân trang
     const totalRecord = await CV.countDocuments(find);
-    const { limitItems, pagination } = getPagination(req.query, totalRecord, 2);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totalRecord, 2);
     // Hết Phân trang
 
     const cvList = await CV.find(find).limit(limitItems).skip(pagination.skip).sort({
@@ -196,7 +196,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
 };
 
 // Lấy chi tiết đơn sau khi kiểm tra quyền sở hữu
-export const cvDetail = async (req: AccountRequest, res: Response) => {
+const cvDetail = async (req: AccountRequest, res: Response) => {
   try {
     const email = req.account.email;
 
@@ -208,7 +208,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
       });
     }
 
-    const find = { _id: req.params.id, ...getUserApplicationFilter(req.account.id, email) };
+    const find = { _id: req.params.id, ...applicationOwnerHelper.getUserApplicationFilter(req.account.id, email) };
 
     const cv = await CV.findOne(find);
     if (!cv) {
@@ -259,7 +259,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
 };
 
 // Rút đơn đang chờ xét và giữ lịch sử
-export const withdrawApplication = async (req: AccountRequest, res: Response) => {
+const withdrawApplication = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
     if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
@@ -280,7 +280,7 @@ export const withdrawApplication = async (req: AccountRequest, res: Response) =>
       {
         $set: { status: "withdrawn", isActive: false, withdrawnAt: new Date() },
         ...(companyId ? { $push: {
-          notifications: makeApplicationNotification(companyId, "company", "application_withdrawn"),
+          notifications: applicationNotificationHelper.makeApplicationNotification(companyId, "company", "application_withdrawn"),
         } } : {}),
       },
       { new: true },
@@ -301,4 +301,14 @@ export const withdrawApplication = async (req: AccountRequest, res: Response) =>
       message: "Không thể rút đơn ứng tuyển",
     });
   }
+};
+
+
+export = {
+  registerPost,
+  loginPost,
+  profilePatch,
+  cvList,
+  cvDetail,
+  withdrawApplication,
 };

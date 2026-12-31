@@ -1,7 +1,9 @@
 // Cấu hình lưu tệp trên Cloudinary
 
-import { v2 as cloudinary } from "cloudinary";
-import { CloudinaryStorage } from "multer-storage-cloudinary";
+import cloudinaryModule = require("cloudinary");
+const { v2: cloudinary } = cloudinaryModule;
+import multerStorageCloudinary = require("multer-storage-cloudinary");
+const { CloudinaryStorage } = multerStorageCloudinary;
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_NAME,
@@ -9,6 +11,11 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export const storage = new CloudinaryStorage({
+const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
 });
+
+
+export = {
+  storage,
+};

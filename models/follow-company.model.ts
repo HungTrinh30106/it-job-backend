@@ -1,6 +1,6 @@
 // Mô hình quan hệ ứng viên theo dõi doanh nghiệp
 
-import mongoose from "mongoose";
+import mongoose = require("mongoose");
 
 const schema = new mongoose.Schema(
   {
@@ -22,4 +22,4 @@ schema.index({ userId: 1, companyId: 1 }, { unique: true });
 schema.index({ userId: 1, createdAt: -1, _id: -1 });
 
 const FollowCompany = mongoose.model("FollowCompany", schema, "follow-companies");
-export default FollowCompany;
+export = FollowCompany;

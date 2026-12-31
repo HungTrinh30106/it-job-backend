@@ -1,13 +1,13 @@
 // Kiểm tra hạn ứng tuyển và số lượng tuyển
 
 // Kiểm tra thời điểm hiện tại đã đến hạn hay chưa
-export const isDeadlineExpired = (
+const isDeadlineExpired = (
   deadline: Date | null | undefined,
   now: Date = new Date(),
 ): boolean => Boolean(deadline && now.getTime() >= deadline.getTime());
 
 // Form gửi chuỗi; chỉ cập nhật trường thực sự có trong request.
-export const parseJobLimits = (body: Record<string, unknown>) => {
+const parseJobLimits = (body: Record<string, unknown>) => {
   const result: { applicationDeadline?: Date | null; openings?: number | null } = {};
   if (body.applicationDeadline !== undefined) {
     const value = body.applicationDeadline;
@@ -41,4 +41,10 @@ export const parseJobLimits = (body: Record<string, unknown>) => {
     }
   }
   return result;
+};
+
+
+export = {
+  isDeadlineExpired,
+  parseJobLimits,
 };

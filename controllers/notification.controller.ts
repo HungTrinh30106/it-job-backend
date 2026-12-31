@@ -1,11 +1,13 @@
 // Đọc và đánh dấu thông báo ứng tuyển
 
-import { Response } from "express";
-import { Types, type PipelineStage } from "mongoose";
-import { AccountRequest } from "../interfaces/request.interface";
-import CV from "../models/cv.model";
-import { getPagination } from "../helpers/pagination.helper";
-import { NotificationRole } from "../helpers/application-notification.helper";
+import type { Response } from "express";
+import mongooseModule = require("mongoose");
+import type { PipelineStage } from "mongoose";
+const { Types } = mongooseModule;
+import type { AccountRequest } from "../interfaces/request.interface";
+import CV = require("../models/cv.model");
+import paginationHelper = require("../helpers/pagination.helper");
+import type { NotificationRole } from "../interfaces/notification.interface";
 
 // Tách thông báo và lọc đúng người nhận trong MongoDB
 const matchingNotifications = (recipientId: string, role: NotificationRole): PipelineStage[] => [
@@ -25,7 +27,7 @@ const notificationTotals = async (recipientId: string, role: NotificationRole) =
 };
 
 // Trả số thông báo chưa đọc cho vai trò hiện tại
-export const unreadCount = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
+const unreadCount = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   try {
     const totals = await notificationTotals(req.account.id, role);
     return res.json({ code: "success", unread: totals.unread });
@@ -35,11 +37,11 @@ export const unreadCount = (role: NotificationRole) => async (req: AccountReques
 };
 
 // Lấy danh sách thông báo theo thứ tự mới nhất
-export const listNotifications = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
+const listNotifications = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   try {
     const matching = matchingNotifications(req.account.id, role);
     const totals = await notificationTotals(req.account.id, role);
-    const { limitItems, pagination } = getPagination(req.query, totals.total);
+    const { limitItems, pagination } = paginationHelper.getPagination(req.query, totals.total);
     const notifications = await CV.aggregate([
       ...matching,
       { $sort: { "notifications.createdAt": -1, "notifications._id": -1 } },
@@ -57,7 +59,7 @@ export const listNotifications = (role: NotificationRole) => async (req: Account
 };
 
 // Đánh dấu thông báo của đúng người nhận là đã đọc
-export const readNotification = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
+const readNotification = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   const id = req.params.id;
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
     return res.status(400).json({ code: "error", message: "ID thông báo không hợp lệ" });
@@ -77,4 +79,11 @@ export const readNotification = (role: NotificationRole) => async (req: AccountR
   } catch {
     return res.status(500).json({ code: "error", message: "Không cập nhật được thông báo" });
   }
+};
+
+
+export = {
+  unreadCount,
+  listNotifications,
+  readNotification,
 };

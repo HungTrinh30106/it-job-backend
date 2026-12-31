@@ -1,12 +1,13 @@
 // Ghép các nhóm API vào ứng dụng
 
-import { Router } from "express";
-import userRoute from "./user.route";
-import authRoute from "./auth.route";
-import companyRoute from "./company.route";
-import cityRoute from "./city.route";
-import searchRoute from "./search.route";
-import jobRoute from "./job.route";
+import expressModule = require("express");
+const { Router } = expressModule;
+import userRoute = require("./user.route");
+import authRoute = require("./auth.route");
+import companyRoute = require("./company.route");
+import cityRoute = require("./city.route");
+import searchRoute = require("./search.route");
+import jobRoute = require("./job.route");
 
 const router = Router();
 
@@ -17,4 +18,4 @@ router.use("/city", cityRoute);
 router.use("/search", searchRoute);
 router.use("/job", jobRoute);
 
-export default router;
+export = router;

@@ -1,6 +1,6 @@
 // Mô hình tài khoản doanh nghiệp
 
-import mongoose from "mongoose";
+import mongoose = require("mongoose");
 
 const schema = new mongoose.Schema(
   {
@@ -28,4 +28,4 @@ const AccountCompany = mongoose.model(
   "accounts-company",
 );
 
-export default AccountCompany;
+export = AccountCompany;

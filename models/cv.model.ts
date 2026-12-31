@@ -1,7 +1,7 @@
 // Mô hình đơn ứng tuyển và thông báo liên quan
 
-import mongoose from "mongoose";
-import { applicationIndexFilter, applicationIndexKeys, applicationIndexName } from "../helpers/application-status.helper";
+import mongoose = require("mongoose");
+import applicationStatusHelper = require("../helpers/application-status.helper");
 
 const notificationSchema = new mongoose.Schema({
   recipientId: { type: String, required: true },
@@ -46,10 +46,10 @@ const schema = new mongoose.Schema(
 );
 
 // Chạy công cụ chuẩn bị dữ liệu trước khi tạo chỉ mục này trong MongoDB.
-schema.index(applicationIndexKeys, {
-  name: applicationIndexName,
+schema.index(applicationStatusHelper.applicationIndexKeys, {
+  name: applicationStatusHelper.applicationIndexName,
   unique: true,
-  partialFilterExpression: applicationIndexFilter,
+  partialFilterExpression: applicationStatusHelper.applicationIndexFilter,
 });
 schema.index(
   { "notifications.recipientRole": 1, "notifications.recipientId": 1 },
@@ -58,4 +58,4 @@ schema.index(
 
 const CV = mongoose.model("CV", schema, "cvs");
 
-export default CV;
+export = CV;
