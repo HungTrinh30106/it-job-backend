@@ -1,6 +1,9 @@
+// Kiểm tra chỉ mục chống trùng đơn ứng tuyển
+
 import CV from "../models/cv.model";
 import { applicationIndexName } from "./application-status.helper";
 
+// Kiểm tra cấu hình chỉ mục duy nhất của đơn
 export const hasApplicationUniqueIndex = async (): Promise<boolean> => {
   try {
     const indexes = await CV.collection.indexes();
@@ -14,6 +17,7 @@ export const hasApplicationUniqueIndex = async (): Promise<boolean> => {
   }
 };
 
+// Kiểm tra chỉ mục và dữ liệu của cặp ứng viên, tin
 export const isApplicationIndexReadyForPair = async (userId: string, jobId: string): Promise<boolean> => {
   if (!await hasApplicationUniqueIndex()) return false;
   // Bản cũ có thể vừa ghi đơn chưa có cờ. Không nhận thêm cho cặp đó trước khi chuẩn bị lại.

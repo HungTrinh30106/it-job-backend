@@ -1,3 +1,6 @@
+// Kiểm tra hạn ứng tuyển và số lượng tuyển
+
+// Kiểm tra thời điểm hiện tại đã đến hạn hay chưa
 export const isDeadlineExpired = (
   deadline: Date | null | undefined,
   now: Date = new Date(),

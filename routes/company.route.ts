@@ -1,3 +1,5 @@
+// Định tuyến nghiệp vụ doanh nghiệp
+
 const { Router } = require("express");
 import * as companyController from "../controllers/company.controller";
 import * as companyValidate from "../validates/company.validate";
@@ -8,12 +10,14 @@ import { listNotifications, readNotification, unreadCount } from "../controllers
 
 const router = Router();
 
+// Thông báo của doanh nghiệp
 router.get("/notifications", verifyTokenCompany, listNotifications("company"));
 router.get("/notifications/unread-count", verifyTokenCompany, unreadCount("company"));
 router.patch("/notifications/:id/read", verifyTokenCompany, readNotification("company"));
 
 const upload = multer({ storage: storage });
 
+// Đăng ký và đăng nhập
 router.post(
   "/register",
   companyValidate.registerPost,
@@ -22,6 +26,7 @@ router.post(
 
 router.post("/login", companyValidate.loginPost, companyController.loginPost);
 
+// Cập nhật hồ sơ doanh nghiệp
 router.patch(
   "/profile",
   verifyTokenCompany,
@@ -30,6 +35,7 @@ router.patch(
   companyController.profilePatch,
 );
 
+// Quản lý tin tuyển dụng
 router.post(
   "/job/create",
   verifyTokenCompany,
@@ -58,10 +64,12 @@ router.delete(
   companyController.deleteJobDel,
 );
 
+// Thông tin doanh nghiệp công khai
 router.get("/list", companyController.list);
 
 router.get("/detail/:id", companyController.detail);
 
+// Xem và xét đơn ứng tuyển
 router.get("/cv/list", verifyTokenCompany, companyController.cvList);
 
 router.get("/cv/detail/:id", verifyTokenCompany, companyController.cvDetail);

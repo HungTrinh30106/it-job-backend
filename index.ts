@@ -1,3 +1,5 @@
+// Khởi động Express và cấu hình các middleware
+
 import express from "express";
 import dotenv from "dotenv";
 dotenv.config();

@@ -1,3 +1,5 @@
+// Kiểm thử khoảng lương
+
 require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,3 +1,5 @@
+// Đọc và đánh dấu thông báo ứng tuyển
+
 import { Response } from "express";
 import { Types, type PipelineStage } from "mongoose";
 import { AccountRequest } from "../interfaces/request.interface";
@@ -5,12 +7,14 @@ import CV from "../models/cv.model";
 import { getPagination } from "../helpers/pagination.helper";
 import { NotificationRole } from "../helpers/application-notification.helper";
 
+// Tách thông báo và lọc đúng người nhận trong MongoDB
 const matchingNotifications = (recipientId: string, role: NotificationRole): PipelineStage[] => [
   { $match: { notifications: { $elemMatch: { recipientId, recipientRole: role } } } },
   { $unwind: "$notifications" },
   { $match: { "notifications.recipientId": recipientId, "notifications.recipientRole": role } },
 ];
 
+// Đếm tổng số và số thông báo chưa đọc
 const notificationTotals = async (recipientId: string, role: NotificationRole) => {
   const totals = await CV.aggregate<{ total: number; unread: number }>([
     ...matchingNotifications(recipientId, role),
@@ -20,6 +24,7 @@ const notificationTotals = async (recipientId: string, role: NotificationRole) =
   return totals[0] ?? { total: 0, unread: 0 };
 };
 
+// Trả số thông báo chưa đọc cho vai trò hiện tại
 export const unreadCount = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   try {
     const totals = await notificationTotals(req.account.id, role);
@@ -29,6 +34,7 @@ export const unreadCount = (role: NotificationRole) => async (req: AccountReques
   }
 };
 
+// Lấy danh sách thông báo theo thứ tự mới nhất
 export const listNotifications = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   try {
     const matching = matchingNotifications(req.account.id, role);
@@ -50,12 +56,14 @@ export const listNotifications = (role: NotificationRole) => async (req: Account
   }
 };
 
+// Đánh dấu thông báo của đúng người nhận là đã đọc
 export const readNotification = (role: NotificationRole) => async (req: AccountRequest, res: Response) => {
   const id = req.params.id;
   if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) {
     return res.status(400).json({ code: "error", message: "ID thông báo không hợp lệ" });
   }
   try {
+    // Chỉ cập nhật phần tử thông báo thuộc đúng người nhận.
     const eventId = new Types.ObjectId(id);
     const recipient = { recipientId: req.account.id, recipientRole: role };
     const result = await CV.updateOne(

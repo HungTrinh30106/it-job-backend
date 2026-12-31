@@ -1,3 +1,5 @@
+// Ghép các nhóm API vào ứng dụng
+
 import { Router } from "express";
 import userRoute from "./user.route";
 import authRoute from "./auth.route";

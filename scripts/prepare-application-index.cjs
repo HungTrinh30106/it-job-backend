@@ -1,3 +1,5 @@
+// Kiểm tra và chuẩn bị chỉ mục đơn ứng tuyển
+
 // Chạy mặc định chỉ kiểm tra. Dùng --apply sau khi tạm dừng ghi đơn từ bản cũ.
 require("dotenv").config();
 const mongoose = require("mongoose");
@@ -11,6 +13,7 @@ const invalidIdentity = { ...identified, $nor: [validIdentity] };
 const invalidStatus = { ...validIdentity, status: { $exists: true, $nin: [null, "initial", "approved", "rejected", "withdrawn"] } };
 const activeStatus = { ...validIdentity, status: { $in: [null, "initial", "approved"] } };
 
+// Kiểm tra dữ liệu hiện có trước khi chuẩn bị chỉ mục
 async function inspect(collection) {
   const [legacy, invalidIds, invalidStatuses, duplicates] = await Promise.all([
     collection.countDocuments({ userId: null }),
@@ -26,6 +29,7 @@ async function inspect(collection) {
   return { legacy, invalidIds, invalidStatuses, duplicates };
 }
 
+// Chuẩn bị dữ liệu và chỉ mục theo kết quả kiểm tra
 async function prepare(collection, apply = false) {
   const report = await inspect(collection);
   if (report.invalidIds || report.invalidStatuses || report.duplicates.length) {
@@ -50,6 +54,7 @@ async function prepare(collection, apply = false) {
   return { ...checked, blocked: false, applied: true, flagsUpdated: updated.modifiedCount };
 }
 
+// Thực hiện các bước kiểm tra và chuẩn bị chỉ mục đơn ứng tuyển
 async function main() {
   if (!process.env.DATABASE) throw new Error("Thiếu DATABASE");
   await mongoose.connect(process.env.DATABASE, { serverSelectionTimeoutMS: 10000, autoIndex: false, autoCreate: false });

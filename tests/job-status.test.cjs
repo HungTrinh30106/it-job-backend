@@ -1,3 +1,5 @@
+// Kiểm thử vòng đời tin tuyển dụng
+
 require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");

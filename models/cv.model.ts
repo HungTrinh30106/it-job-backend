@@ -1,3 +1,5 @@
+// Mô hình đơn ứng tuyển và thông báo liên quan
+
 import mongoose from "mongoose";
 import { applicationIndexFilter, applicationIndexKeys, applicationIndexName } from "../helpers/application-status.helper";
 

@@ -1,3 +1,5 @@
+// Mô hình quan hệ ứng viên theo dõi doanh nghiệp
+
 import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(

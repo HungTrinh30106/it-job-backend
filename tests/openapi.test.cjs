@@ -1,3 +1,5 @@
+// Kiểm tra đặc tả OpenAPI
+
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");

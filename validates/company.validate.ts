@@ -1,6 +1,9 @@
+// Kiểm tra dữ liệu đầu vào của doanh nghiệp
+
 import { NextFunction, Request, Response } from "express";
 import Joi from "joi";
 
+// Kiểm tra thông tin đăng ký doanh nghiệp
 export const registerPost = (
   req: Request,
   res: Response,
@@ -55,6 +58,7 @@ export const registerPost = (
   next();
 };
 
+// Kiểm tra email và mật khẩu đăng nhập doanh nghiệp
 export const loginPost = (req: Request, res: Response, next: NextFunction) => {
   const schema = Joi.object({
     email: Joi.string().email().required().messages({
@@ -78,6 +82,7 @@ export const loginPost = (req: Request, res: Response, next: NextFunction) => {
   next();
 };
 
+// Kiểm tra dữ liệu cập nhật hồ sơ doanh nghiệp
 export const profilePatch = (
   req: Request,
   res: Response,
@@ -115,6 +120,7 @@ export const profilePatch = (
   next();
 };
 
+// Kiểm tra dữ liệu khi tạo tin tuyển dụng
 export const createJobPost = (
   req: Request,
   res: Response,
@@ -148,6 +154,7 @@ export const createJobPost = (
   next();
 };
 
+// Kiểm tra các trường khi sửa tin tuyển dụng
 export const editJobPatch = (
   req: Request,
   res: Response,
