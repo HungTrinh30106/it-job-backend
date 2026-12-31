@@ -1,3 +1,5 @@
+// Tài khoản ứng viên và quản lý đơn đã gửi
+
 import { Request, Response } from "express";
 import AccountUser from "../models/account-user.model";
 import bcrypt from "bcryptjs";
@@ -11,6 +13,7 @@ import { getPagination } from "../helpers/pagination.helper";
 import { getUserApplicationFilter } from "../helpers/application-owner.helper";
 import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
+// Đăng ký tài khoản và băm mật khẩu
 export const registerPost = async (req: Request, res: Response) => {
   try {
     const existAccount = await AccountUser.findOne({
@@ -44,6 +47,7 @@ export const registerPost = async (req: Request, res: Response) => {
   }
 };
 
+// Xác thực mật khẩu và tạo cookie đăng nhập
 export const loginPost = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -105,6 +109,7 @@ export const loginPost = async (req: Request, res: Response) => {
   }
 };
 
+// Cập nhật hồ sơ, giữ ảnh cũ khi không tải ảnh mới
 export const profilePatch = async (req: AccountRequest, res: Response) => {
   try {
     const { avatar: _avatar, ...profile } = req.body;
@@ -127,6 +132,7 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy danh sách đơn ứng tuyển thuộc tài khoản
 export const cvList = async (req: AccountRequest, res: Response) => {
   try {
     const email = req.account.email;
@@ -189,6 +195,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy chi tiết đơn sau khi kiểm tra quyền sở hữu
 export const cvDetail = async (req: AccountRequest, res: Response) => {
   try {
     const email = req.account.email;
@@ -251,6 +258,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Rút đơn đang chờ xét và giữ lịch sử
 export const withdrawApplication = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
@@ -266,6 +274,7 @@ export const withdrawApplication = async (req: AccountRequest, res: Response) =>
     const companyId = owned.companyId || (owned.jobId
       ? (await Jobs.findOne({ _id: owned.jobId }).select("companyId"))?.companyId
       : undefined);
+    // Rút đơn và ghi thông báo trong cùng một lần cập nhật.
     const application = await CV.findOneAndUpdate(
       { _id: id, userId: req.account.id, status: { $in: ["initial", null] } },
       {

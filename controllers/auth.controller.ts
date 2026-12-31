@@ -1,8 +1,11 @@
+// Kiểm tra phiên đăng nhập và đăng xuất
+
 import { Request, Response } from "express";
 import AccountUser from "../models/account-user.model";
 import jwt from "jsonwebtoken";
 import AccountCompany from "../models/account-company.model";
 
+// Kiểm tra token và trả thông tin tài khoản
 export const check = async (req: Request, res: Response) => {
   try {
     const token = req.cookies.token;
@@ -94,6 +97,7 @@ export const check = async (req: Request, res: Response) => {
   }
 };
 
+// Xóa cookie đăng nhập
 export const logout = async (req: Request, res: Response) => {
   try {
     res.clearCookie("token");

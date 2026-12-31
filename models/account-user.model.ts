@@ -1,3 +1,5 @@
+// Mô hình tài khoản ứng viên
+
 import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(

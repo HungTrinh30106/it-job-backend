@@ -1,3 +1,5 @@
+// Tài khoản doanh nghiệp, tin tuyển dụng và xét đơn ứng tuyển
+
 import { Request, Response } from "express";
 import AccountCompany from "../models/account-company.model";
 import bcrypt from "bcryptjs";
@@ -17,6 +19,7 @@ import { isApplicationIndexReadyForPair } from "../helpers/application-index.hel
 import { isActiveApplicationStatus, isApplicationDuplicateError } from "../helpers/application-status.helper";
 import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
+// Tìm đơn và xác minh tin thuộc doanh nghiệp
 const findCVForCompany = async (cvId: string, companyId: string) => {
   const cv = await CV.findById(cvId);
   if (!cv || (cv.companyId && cv.companyId !== companyId)) {
@@ -31,6 +34,7 @@ const findCVForCompany = async (cvId: string, companyId: string) => {
   return job ? { cv, job } : null;
 };
 
+// Đăng ký tài khoản và băm mật khẩu
 export const registerPost = async (req: Request, res: Response) => {
   try {
     const existAccount = await AccountCompany.findOne({
@@ -64,6 +68,7 @@ export const registerPost = async (req: Request, res: Response) => {
   }
 };
 
+// Xác thực mật khẩu và tạo cookie đăng nhập
 export const loginPost = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -125,6 +130,7 @@ export const loginPost = async (req: Request, res: Response) => {
   }
 };
 
+// Cập nhật hồ sơ, giữ ảnh cũ khi không tải ảnh mới
 export const profilePatch = async (req: AccountRequest, res: Response) => {
   try {
     const { logo: _logo, ...profile } = req.body;
@@ -147,6 +153,7 @@ export const profilePatch = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Kiểm tra dữ liệu khi tạo tin tuyển dụng
 export const createJobPost = async (req: AccountRequest, res: Response) => {
   try {
     req.body.companyId = req.account.id;
@@ -191,6 +198,7 @@ export const createJobPost = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy danh sách tin của doanh nghiệp có phân trang
 export const jobList = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.account.id;
@@ -247,6 +255,7 @@ export const jobList = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy chi tiết tin thuộc doanh nghiệp
 export const jobDetail = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
@@ -268,6 +277,7 @@ export const jobDetail = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Kiểm tra các trường khi sửa tin tuyển dụng
 export const editJobPatch = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
@@ -283,6 +293,7 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
       return;
     }
 
+    // Chỉ đưa các trường được gửi vào dữ liệu cập nhật.
     const update: Record<string, unknown> = {};
     try {
       Object.assign(update, parseJobLimits(req.body));
@@ -316,6 +327,7 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
         .filter(Boolean);
     }
 
+    // Ghép ảnh mới với các ảnh cũ được giữ lại.
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     const newImages = files.map((file) => file.path);
     const oldImages = existJob.images ?? [];
@@ -372,6 +384,7 @@ export const editJobPatch = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Chuyển trạng thái tin theo quy tắc và kiểm tra xung đột
 export const changeJobStatus = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   const nextStatus = req.body.status;
@@ -403,6 +416,7 @@ export const changeJobStatus = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Xóa bản nháp và các lượt lưu liên quan
 export const deleteJobDel = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
@@ -441,6 +455,7 @@ export const deleteJobDel = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy danh sách doanh nghiệp công khai
 export const list = async (req: Request, res: Response) => {
   try {
     const find = {};
@@ -491,6 +506,7 @@ export const list = async (req: Request, res: Response) => {
   }
 };
 
+// Lấy hồ sơ và các tin công khai của doanh nghiệp
 export const detail = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
@@ -561,6 +577,7 @@ export const detail = async (req: Request, res: Response) => {
   }
 };
 
+// Lấy danh sách đơn ứng tuyển thuộc tài khoản
 export const cvList = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.account.id;
@@ -620,6 +637,7 @@ export const cvList = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy chi tiết đơn sau khi kiểm tra quyền sở hữu
 export const cvDetail = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
@@ -686,6 +704,7 @@ export const cvDetail = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Từ chối xóa đơn để giữ lịch sử
 export const cvDelete = async (req: AccountRequest, res: Response) => {
   return res.status(405).json({
     code: "error",
@@ -693,6 +712,7 @@ export const cvDelete = async (req: AccountRequest, res: Response) => {
   });
 };
 
+// Đổi trạng thái đơn và gửi thông báo cho ứng viên
 export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
   try {
     const id = req.params.id;
@@ -726,6 +746,7 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
     if (cv.status === "withdrawn") {
       return res.status(409).json({ code: "error", message: "Đơn đã rút không thể đổi trạng thái" });
     }
+    // Bỏ qua yêu cầu không làm thay đổi trạng thái đơn.
     const previousStatus = cv.status ?? "initial";
     if (previousStatus === status) {
       return res.json({ code: "success", message: "Trạng thái đã được cập nhật" });
@@ -733,6 +754,7 @@ export const changeStatusPatch = async (req: AccountRequest, res: Response) => {
     if (cv.userId && cv.jobId && isActiveApplicationStatus(status) && !await isApplicationIndexReadyForPair(cv.userId, cv.jobId)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
+    // Đổi trạng thái và thêm thông báo trong cùng một lần cập nhật.
     const result = await CV.updateOne(
       { _id: cv._id, status: previousStatus === "initial" ? { $in: ["initial", null] } : previousStatus },
       {

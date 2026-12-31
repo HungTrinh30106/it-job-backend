@@ -1,3 +1,5 @@
+// Phục vụ đặc tả OpenAPI và giao diện Swagger
+
 import { Router } from "express";
 import swaggerUi from "swagger-ui-express";
 import openapi from "../docs/openapi.json";

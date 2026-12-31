@@ -1,3 +1,5 @@
+// Mô hình tin tuyển dụng
+
 import mongoose from "mongoose";
 import { jobStatuses } from "../helpers/job-status.helper";
 

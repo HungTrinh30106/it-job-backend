@@ -1,3 +1,5 @@
+// Kiểm thử chống trùng đơn ứng tuyển
+
 require("ts-node/register");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");

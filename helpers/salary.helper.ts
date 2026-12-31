@@ -1,3 +1,6 @@
+// Kiểm tra khoảng lương
+
+// Kiểm tra hai mốc lương, với 0 là chưa đặt
 export const isValidSalaryRange = (
   salaryMin: number,
   salaryMax: number,

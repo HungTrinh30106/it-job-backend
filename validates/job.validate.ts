@@ -1,3 +1,5 @@
+// Kiểm tra dữ liệu nộp đơn ứng tuyển
+
 import { NextFunction, Request, Response } from "express";
 import Joi from "joi";
 
@@ -18,6 +20,7 @@ const applicationSchema = Joi.object({
   }),
 }).unknown(true);
 
+// Kiểm tra ID việc, số điện thoại và thư ứng tuyển
 export const applyPost = (req: Request, res: Response, next: NextFunction) => {
   const { error, value } = applicationSchema.validate(req.body);
   if (error) {

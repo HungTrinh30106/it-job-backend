@@ -1,3 +1,5 @@
+// Mô hình tài khoản doanh nghiệp
+
 import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(

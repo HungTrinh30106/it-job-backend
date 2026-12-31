@@ -1,3 +1,5 @@
+// Xem tin và nộp đơn ứng tuyển
+
 import { Request, Response } from "express";
 import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
@@ -9,6 +11,7 @@ import { isApplicationIndexReadyForPair } from "../helpers/application-index.hel
 import { isApplicationDuplicateError } from "../helpers/application-status.helper";
 import { makeApplicationNotification } from "../helpers/application-notification.helper";
 
+// Lấy chi tiết tin công khai và thông tin doanh nghiệp
 export const detail = async (req: Request, res: Response) => {
   try {
     const id = req.params.id;
@@ -70,6 +73,7 @@ export const detail = async (req: Request, res: Response) => {
   }
 };
 
+// Kiểm tra ứng viên đã có đơn còn hiệu lực hay chưa
 export const applicationStatus = async (req: AccountRequest, res: Response) => {
   try {
     const jobId = req.params.id;
@@ -87,6 +91,7 @@ export const applicationStatus = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Nộp đơn ứng tuyển sau khi kiểm tra tin và đơn trùng
 export const applyPost = async (req: AccountRequest, res: Response) => {
   try {
     if (!req.account?.id) {
@@ -112,12 +117,14 @@ export const applyPost = async (req: AccountRequest, res: Response) => {
     if (!await isApplicationIndexReadyForPair(req.account.id, job.id)) {
       return res.status(503).json({ code: "error", message: "Hệ thống ứng tuyển đang được chuẩn bị" });
     }
+    // Kiểm tra đơn đang có hiệu lực trước khi tạo đơn mới.
     const filter = { userId: req.account.id, jobId: job.id, isActive: true };
     const existing = await CV.findOne(filter).select("_id");
     if (existing) {
       return res.status(409).json({ code: "error", message: "Bạn đã ứng tuyển công việc này", applicationId: existing.id });
     }
 
+    // Lưu thông tin ứng viên và thông báo cho doanh nghiệp cùng đơn.
     const newRecord = new CV({
       userId: req.account.id,
       jobId: job.id,

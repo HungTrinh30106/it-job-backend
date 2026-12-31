@@ -1,3 +1,5 @@
+// Mô hình quan hệ ứng viên lưu việc
+
 import mongoose from "mongoose";
 
 const schema = new mongoose.Schema(

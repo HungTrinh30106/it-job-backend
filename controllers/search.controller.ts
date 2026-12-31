@@ -1,3 +1,5 @@
+// Tìm kiếm và lọc việc làm
+
 import { Request, Response } from "express";
 import Jobs from "../models/jobs.model";
 import AccountCompany from "../models/account-company.model";
@@ -8,6 +10,7 @@ import { isDeadlineExpired } from "../helpers/job-limits.helper";
 import { getJobSearchConditions, parseJobSearchFilters } from "../helpers/job-search-filter.helper";
 import { getSalarySortPipeline, parseJobSearchSort } from "../helpers/job-search-sort.helper";
 
+// Tìm việc theo bộ lọc, sắp xếp và phân trang
 export const search = async (req: Request, res: Response) => {
   try {
     const sortBy = parseJobSearchSort(req.query.sortBy);

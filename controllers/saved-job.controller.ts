@@ -1,3 +1,5 @@
+// Lưu và quản lý việc làm yêu thích
+
 import { Response } from "express";
 import { Types, type PipelineStage } from "mongoose";
 import { AccountRequest } from "../interfaces/request.interface";
@@ -6,15 +8,19 @@ import SavedJob from "../models/saved-job.model";
 import { getPagination } from "../helpers/pagination.helper";
 import { publicJobFilter } from "../helpers/job-status.helper";
 
+// Kiểm tra ID theo định dạng ObjectId
 const validId = (id: unknown): id is string =>
   typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
+// Trả lỗi khi ID không hợp lệ
 const invalidId = (res: Response) =>
   res.status(400).json({ code: "error", message: "ID công việc không hợp lệ" });
 
+// Trả lỗi khi không xử lý được dữ liệu
 const failure = (res: Response) =>
   res.status(500).json({ code: "error", message: "Không xử lý được việc đã lưu" });
 
+// Lưu việc làm nếu tin đang công khai
 export const saveJob = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
@@ -42,6 +48,7 @@ export const saveJob = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Bỏ lưu việc làm của ứng viên
 export const removeSavedJob = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
@@ -53,6 +60,7 @@ export const removeSavedJob = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Kiểm tra ứng viên đã lưu việc hay chưa
 export const savedJobStatus = async (req: AccountRequest, res: Response) => {
   const jobId = req.params.id;
   if (!validId(jobId)) return invalidId(res);
@@ -64,10 +72,12 @@ export const savedJobStatus = async (req: AccountRequest, res: Response) => {
   }
 };
 
+// Lấy các việc đã lưu còn hiển thị công khai
 export const savedJobList = async (req: AccountRequest, res: Response) => {
   try {
     // Aggregation không tự đổi chuỗi ID thành ObjectId như find().
     const userId = new Types.ObjectId(req.account.id);
+    // Ghép tin tuyển dụng và chỉ giữ tin đang công khai.
     const visible: PipelineStage[] = [
       { $match: { userId } },
       {

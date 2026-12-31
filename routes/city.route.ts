@@ -1,3 +1,5 @@
+// Định tuyến danh mục tỉnh thành
+
 import { Router } from "express";
 import * as cityController from "../controllers/city.controller";
 

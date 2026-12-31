@@ -1,3 +1,6 @@
+// Tính thông số phân trang dùng chung
+
+// Đọc số nguyên dương hoặc dùng giá trị mặc định
 const positiveInteger = (value: unknown, fallback: number): number => {
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
     return fallback;
@@ -6,6 +9,7 @@ const positiveInteger = (value: unknown, fallback: number): number => {
   return Number.isSafeInteger(number) && number > 0 ? number : fallback;
 };
 
+// Tính số trang, trang hiện tại và số bản ghi cần bỏ qua
 export const getPagination = (
   query: { page?: unknown; limitItem?: unknown },
   totalRecord: number,

@@ -1,3 +1,5 @@
+// Đọc bộ lọc tìm việc và tạo điều kiện MongoDB
+
 export type JobSearchFilters = {
   salaryMin?: number;
   salaryMax?: number;
@@ -8,6 +10,7 @@ type ParsedFilters =
   | { valid: true; filters: JobSearchFilters }
   | { valid: false; message: string };
 
+// Kiểm tra các tham số lọc việc từ URL
 export const parseJobSearchFilters = (query: {
   salaryMin?: unknown;
   salaryMax?: unknown;
@@ -39,6 +42,7 @@ export const parseJobSearchFilters = (query: {
   return { valid: true, filters };
 };
 
+// Chuyển bộ lọc tìm việc thành điều kiện MongoDB
 export const getJobSearchConditions = (filters: JobSearchFilters, now = new Date()) => {
   const { salaryMin, salaryMax, postedWithin } = filters;
   const conditions: Record<string, unknown>[] = [];

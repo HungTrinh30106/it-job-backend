@@ -1,6 +1,9 @@
+// Tạo chỉ mục người nhận thông báo
+
 require("dotenv").config();
 const { MongoClient } = require("mongoose").mongo;
 
+// Thực hiện các bước tạo chỉ mục người nhận thông báo
 async function main() {
   if (!process.env.DATABASE) throw new Error("Thiếu DATABASE");
   const client = new MongoClient(process.env.DATABASE);

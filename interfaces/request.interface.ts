@@ -1,3 +1,5 @@
+// Kiểu request có thông tin tài khoản đăng nhập
+
 import { Request } from "express";
 
 export interface AccountRequest extends Request {
