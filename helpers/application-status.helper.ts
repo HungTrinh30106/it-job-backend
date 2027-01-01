@@ -26,7 +26,7 @@ const transitions: Record<ApplicationStatus, readonly ApplicationStatus[]> = {
   withdrawn: [],
 };
 
-// Kiểm tra dữ liệu từ API trước khi dùng làm khóa tra cứu.
+// Kiểm tra trạng thái và các vòng chuyển tiếp trước khi cập nhật đơn.
 const isApplicationStatus = (value: unknown): value is ApplicationStatus =>
   typeof value === "string" && (applicationStatuses as readonly string[]).includes(value);
 
