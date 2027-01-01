@@ -2,3 +2,12 @@ node_modules/
 
 .env
 dist/
+
+# Tài liệu cá nhân và tệp làm việc cục bộ
+/AGENTS.md
+/docs/learning/
+/hoc-tap/
+/.xlsx-work/
+/outputs/roadmap/
+.env*
+!.env.example
